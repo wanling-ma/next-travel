@@ -176,7 +176,7 @@
   var shareItineraryModalBackdrop = document.getElementById("shareItineraryModalBackdrop");
   var closeShareItineraryBtn = document.getElementById("closeShareItineraryBtn");
   var shareItineraryTripInfo = document.getElementById("shareItineraryTripInfo");
-  var exportShareHtmlBtn = document.getElementById("exportShareHtmlBtn");
+  var exportSharePdfBtn = document.getElementById("exportSharePdfBtn");
   var exportShareTxtBtn = document.getElementById("exportShareTxtBtn");
   var shareItineraryFeedback = document.getElementById("shareItineraryFeedback");
 
@@ -2537,115 +2537,493 @@
     return "\uFEFF" + lines.join("\r\n");
   }
 
-  function buildCompanionHtml(trip) {
-    var daysHtml = trip.days.map(function (day, index) {
-      var dayLabel = "Day " + (index + 1);
-      var dateLabel = getDayDateLabel(trip.startDate, index);
-      var itemsHtml = "";
+  function buildCompanionPdfBytes(trip) {
+    var PAGE_W = 1240;
+    var PAGE_H = 1754;
+    var MARGIN_X = 64;
+    var TOP_Y = 64;
+    var BOTTOM_LIMIT = PAGE_H - 92;
+    var CONTENT_W = PAGE_W - MARGIN_X * 2;
+    var FONT_FAMILY = '"PingFang TC", "Hiragino Sans", "Noto Sans TC", "Microsoft JhengHei", sans-serif';
 
-      if (!day.items || day.items.length === 0) {
-        itemsHtml = '<p class="empty-slot">這一天目前沒有安排行程</p>';
-      } else {
-        itemsHtml = '<ul class="item-list">' + day.items.map(function (item) {
-          var timeHtml = item.time
-            ? '<span class="time-tag">' + escapeHtml(item.time) + "</span>"
-            : "";
-          var noteHtml = item.note
-            ? '<p class="item-note">－ ' + escapeHtml(item.note) + "</p>"
-            : "";
-          return (
-            '<li class="item-card">' +
-              '<div class="item-top">' + timeHtml + '<span class="item-loc">' + escapeHtml(item.location) + "</span></div>" +
-              noteHtml +
-            "</li>"
-          );
-        }).join("") + "</ul>";
+    var measureCanvas = document.createElement("canvas");
+    var mCtx = measureCanvas.getContext("2d");
+
+    function wrapTextLines(text, fontSpec, maxWidth) {
+      mCtx.font = fontSpec;
+      var paragraphs = String(text || "").split(/\r?\n/);
+      var lines = [];
+      for (var p = 0; p < paragraphs.length; p++) {
+        var para = paragraphs[p];
+        if (!para) {
+          lines.push("");
+          continue;
+        }
+        var current = "";
+        for (var i = 0; i < para.length; i++) {
+          var ch = para.charAt(i);
+          var test = current + ch;
+          if (current && mCtx.measureText(test).width > maxWidth) {
+            lines.push(current);
+            current = ch;
+          } else {
+            current = test;
+          }
+        }
+        if (current) lines.push(current);
+      }
+      return lines;
+    }
+
+    function drawRoundedRect(ctx, x, y, w, h, r) {
+      var radius = Math.min(r, w / 2, h / 2);
+      ctx.beginPath();
+      ctx.moveTo(x + radius, y);
+      ctx.lineTo(x + w - radius, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + radius);
+      ctx.lineTo(x + w, y + h - radius);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - radius, y + h);
+      ctx.lineTo(x + radius, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - radius);
+      ctx.lineTo(x, y + radius);
+      ctx.quadraticCurveTo(x, y, x + radius, y);
+      ctx.closePath();
+    }
+
+    function newPageCanvas() {
+      var canvas = document.createElement("canvas");
+      canvas.width = PAGE_W;
+      canvas.height = PAGE_H;
+      var ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#F5F1E8";
+      ctx.fillRect(0, 0, PAGE_W, PAGE_H);
+      return { canvas: canvas, ctx: ctx };
+    }
+
+    var pages = [];
+    var currentPage = newPageCanvas();
+    pages.push(currentPage);
+    var cursorY = TOP_Y;
+
+    // 1. Hero 行程封面標題卡
+    var heroPadX = 34;
+    var heroPadY = 28;
+    var heroInnerW = CONTENT_W - heroPadX * 2 - 10;
+    var titleFont = "700 40px " + FONT_FAMILY;
+    var titleLines = wrapTextLines(trip.name, titleFont, heroInnerW);
+    var dateText = formatDisplayDate(trip.startDate) + " ～ " + formatDisplayDate(trip.endDate);
+    var destLines = trip.destination
+      ? wrapTextLines("目的地：" + trip.destination, "500 24px " + FONT_FAMILY, heroInnerW)
+      : [];
+    var noteLines = trip.note
+      ? wrapTextLines("－ " + trip.note, "400 23px " + FONT_FAMILY, heroInnerW)
+      : [];
+
+    var heroH = heroPadY * 2 + 28 + 12 + titleLines.length * 52 + 8 + 34;
+    if (destLines.length > 0) heroH += 12 + destLines.length * 34;
+    if (noteLines.length > 0) heroH += 10 + noteLines.length * 33;
+
+    var ctx = currentPage.ctx;
+    drawRoundedRect(ctx, MARGIN_X, cursorY, CONTENT_W, heroH, 20);
+    ctx.fillStyle = "#FCF9F3";
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = "#E2DACB";
+    ctx.stroke();
+
+    // 左側藍染裝飾線
+    drawRoundedRect(ctx, MARGIN_X, cursorY, 8, heroH, 4);
+    ctx.fillStyle = "#274463";
+    ctx.fill();
+
+    var hy = cursorY + heroPadY;
+    var hx = MARGIN_X + heroPadX + 4;
+    ctx.textBaseline = "top";
+    ctx.font = "600 20px " + FONT_FAMILY;
+    ctx.fillStyle = "#274463";
+    ctx.fillText("Next Travel 行程表", hx, hy);
+    hy += 34;
+
+    ctx.font = titleFont;
+    ctx.fillStyle = "#232931";
+    for (var tl = 0; tl < titleLines.length; tl++) {
+      ctx.fillText(titleLines[tl], hx, hy);
+      hy += 52;
+    }
+    hy += 6;
+
+    ctx.font = "600 24px " + FONT_FAMILY;
+    ctx.fillStyle = "#586068";
+    ctx.fillText(dateText, hx, hy);
+    hy += 38;
+
+    if (destLines.length > 0) {
+      hy += 8;
+      ctx.font = "500 24px " + FONT_FAMILY;
+      ctx.fillStyle = "#586068";
+      for (var dl = 0; dl < destLines.length; dl++) {
+        ctx.fillText(destLines[dl], hx, hy);
+        hy += 34;
+      }
+    }
+
+    if (noteLines.length > 0) {
+      hy += 6;
+      ctx.font = "400 23px " + FONT_FAMILY;
+      ctx.fillStyle = "#586068";
+      for (var nl = 0; nl < noteLines.length; nl++) {
+        ctx.fillText(noteLines[nl], hx, hy);
+        hy += 33;
+      }
+    }
+
+    cursorY += heroH + 26;
+
+    // 2. 預先計算每一筆行程卡片排版資訊
+    var cardPadX = 24;
+    var itemInnerW = CONTENT_W - cardPadX * 2 - 44;
+
+    function measureItemLayout(item) {
+      var hasTime = Boolean(item.time);
+      var timeText = hasTime ? String(item.time) : "";
+      var timeBoxW = 0;
+      if (hasTime) {
+        mCtx.font = "700 21px " + FONT_FAMILY;
+        timeBoxW = Math.ceil(mCtx.measureText(timeText).width) + 26;
       }
 
-      return (
-        '<section class="day-card">' +
-          '<div class="day-header"><span class="day-pill">' + escapeHtml(dayLabel) + '</span><span class="day-date">' + escapeHtml(dateLabel) + "</span></div>" +
-          itemsHtml +
-        "</section>"
-      );
-    }).join("");
+      var locFont = "700 26px " + FONT_FAMILY;
+      var locFirstMaxW = hasTime ? Math.max(240, itemInnerW - timeBoxW - 14) : itemInnerW;
+      var locLines = wrapTextLines(item.location, locFont, locFirstMaxW);
+      var noteFont = "400 22px " + FONT_FAMILY;
+      var iNoteLines = item.note ? wrapTextLines("－ " + item.note, noteFont, itemInnerW) : [];
 
-    var unscheduledHtml = "";
+      var padY = 18;
+      var h = padY * 2 + Math.max(hasTime ? 34 : 0, locLines.length * 36);
+      if (iNoteLines.length > 0) {
+        h += 10 + iNoteLines.length * 31;
+      }
+
+      return {
+        hasTime: hasTime,
+        timeText: timeText,
+        timeBoxW: timeBoxW,
+        locLines: locLines,
+        noteLines: iNoteLines,
+        height: h
+      };
+    }
+
+    function drawItemCard(pageCtx, itemLayout, x, y, w) {
+      drawRoundedRect(pageCtx, x, y, w, itemLayout.height, 14);
+      pageCtx.fillStyle = "#FFFFFF";
+      pageCtx.fill();
+      pageCtx.lineWidth = 1.5;
+      pageCtx.strokeStyle = "#E2DACB";
+      pageCtx.stroke();
+
+      var ix = x + 22;
+      var iy = y + 18;
+      pageCtx.textBaseline = "top";
+
+      if (itemLayout.hasTime) {
+        drawRoundedRect(pageCtx, ix, iy + 1, itemLayout.timeBoxW, 34, 8);
+        pageCtx.fillStyle = "#E7EEF4";
+        pageCtx.fill();
+        pageCtx.font = "700 21px " + FONT_FAMILY;
+        pageCtx.fillStyle = "#274463";
+        pageCtx.fillText(itemLayout.timeText, ix + 13, iy + 6);
+      }
+
+      var locX = itemLayout.hasTime ? ix + itemLayout.timeBoxW + 14 : ix;
+      pageCtx.font = "700 26px " + FONT_FAMILY;
+      pageCtx.fillStyle = "#232931";
+      for (var li = 0; li < itemLayout.locLines.length; li++) {
+        pageCtx.fillText(itemLayout.locLines[li], locX, iy + li * 36);
+      }
+
+      if (itemLayout.noteLines.length > 0) {
+        var ny = iy + Math.max(itemLayout.hasTime ? 34 : 0, itemLayout.locLines.length * 36) + 10;
+        pageCtx.font = "400 22px " + FONT_FAMILY;
+        pageCtx.fillStyle = "#586068";
+        for (var ni = 0; ni < itemLayout.noteLines.length; ni++) {
+          pageCtx.fillText(itemLayout.noteLines[ni], ix, ny + ni * 31);
+        }
+      }
+    }
+
+    function renderSectionBlock(options) {
+      var itemLayouts = (options.items || []).map(measureItemLayout);
+      var headerH = 56;
+      var padTop = 22;
+      var padBottom = 22;
+      var itemGap = 14;
+      var emptyH = 64;
+
+      if (itemLayouts.length === 0) {
+        var emptyBlockH = padTop + headerH + emptyH + padBottom;
+        if (cursorY + emptyBlockH > BOTTOM_LIMIT) {
+          currentPage = newPageCanvas();
+          pages.push(currentPage);
+          cursorY = TOP_Y;
+        }
+        var eCtx = currentPage.ctx;
+        drawRoundedRect(eCtx, MARGIN_X, cursorY, CONTENT_W, emptyBlockH, 18);
+        eCtx.fillStyle = options.isUnscheduled ? "#F8F4EC" : "#FCF9F3";
+        eCtx.fill();
+        eCtx.lineWidth = 2;
+        eCtx.strokeStyle = options.isUnscheduled ? "#CFC5B2" : "#E2DACB";
+        if (options.isUnscheduled) eCtx.setLineDash([8, 6]);
+        eCtx.stroke();
+        eCtx.setLineDash([]);
+
+        drawSectionHeader(eCtx, options.badge, options.dateText, options.isUnscheduled, MARGIN_X + cardPadX, cursorY + padTop);
+
+        drawRoundedRect(eCtx, MARGIN_X + cardPadX, cursorY + padTop + headerH, CONTENT_W - cardPadX * 2, emptyH, 12);
+        eCtx.strokeStyle = "#E2DACB";
+        eCtx.lineWidth = 1.5;
+        eCtx.setLineDash([6, 5]);
+        eCtx.stroke();
+        eCtx.setLineDash([]);
+
+        eCtx.textBaseline = "middle";
+        eCtx.textAlign = "center";
+        eCtx.font = "400 22px " + FONT_FAMILY;
+        eCtx.fillStyle = "#848882";
+        eCtx.fillText("這一天目前沒有安排行程", MARGIN_X + CONTENT_W / 2, cursorY + padTop + headerH + emptyH / 2);
+        eCtx.textAlign = "left";
+
+        cursorY += emptyBlockH + 22;
+        return;
+      }
+
+      var idx = 0;
+      var isContinuation = false;
+      while (idx < itemLayouts.length) {
+        var firstItemH = itemLayouts[idx].height;
+        var minNeeded = padTop + headerH + firstItemH + padBottom;
+        if (cursorY + minNeeded > BOTTOM_LIMIT) {
+          currentPage = newPageCanvas();
+          pages.push(currentPage);
+          cursorY = TOP_Y;
+        }
+
+        // 若這是新的一塊且整個天數在全新一頁放得下，但當前頁剩餘空間放不下全部，先換頁保持整天不拆散
+        if (!isContinuation && cursorY > TOP_Y) {
+          var fullItemsH = 0;
+          for (var f = 0; f < itemLayouts.length; f++) {
+            fullItemsH += itemLayouts[f].height + (f > 0 ? itemGap : 0);
+          }
+          var fullBlockH = padTop + headerH + fullItemsH + padBottom;
+          if (cursorY + fullBlockH > BOTTOM_LIMIT && TOP_Y + fullBlockH <= BOTTOM_LIMIT) {
+            currentPage = newPageCanvas();
+            pages.push(currentPage);
+            cursorY = TOP_Y;
+          }
+        }
+
+        var availableForItems = BOTTOM_LIMIT - cursorY - padTop - headerH - padBottom;
+        var slice = [];
+        var usedItemsH = 0;
+        while (idx < itemLayouts.length) {
+          var nextH = itemLayouts[idx].height + (slice.length > 0 ? itemGap : 0);
+          if (slice.length > 0 && usedItemsH + nextH > availableForItems) {
+            break;
+          }
+          usedItemsH += nextH;
+          slice.push(itemLayouts[idx]);
+          idx += 1;
+        }
+
+        var blockH = padTop + headerH + usedItemsH + padBottom;
+        var bCtx = currentPage.ctx;
+        drawRoundedRect(bCtx, MARGIN_X, cursorY, CONTENT_W, blockH, 18);
+        bCtx.fillStyle = options.isUnscheduled ? "#F8F4EC" : "#FCF9F3";
+        bCtx.fill();
+        bCtx.lineWidth = 2;
+        bCtx.strokeStyle = options.isUnscheduled ? "#CFC5B2" : "#E2DACB";
+        if (options.isUnscheduled) bCtx.setLineDash([8, 6]);
+        bCtx.stroke();
+        bCtx.setLineDash([]);
+
+        var badgeLabel = isContinuation ? options.badge + "（續）" : options.badge;
+        drawSectionHeader(bCtx, badgeLabel, options.dateText, options.isUnscheduled, MARGIN_X + cardPadX, cursorY + padTop);
+
+        var iy = cursorY + padTop + headerH;
+        for (var s = 0; s < slice.length; s++) {
+          drawItemCard(bCtx, slice[s], MARGIN_X + cardPadX, iy, CONTENT_W - cardPadX * 2);
+          iy += slice[s].height + itemGap;
+        }
+
+        cursorY += blockH + 22;
+        isContinuation = true;
+      }
+    }
+
+    function drawSectionHeader(hCtx, badgeText, dateLabel, isUnscheduled, x, y) {
+      hCtx.textBaseline = "top";
+      if (isUnscheduled) {
+        hCtx.font = "700 28px " + FONT_FAMILY;
+        hCtx.fillStyle = "#232931";
+        hCtx.fillText(badgeText, x, y + 4);
+        var titleW = hCtx.measureText(badgeText).width;
+        if (dateLabel) {
+          hCtx.font = "600 23px " + FONT_FAMILY;
+          hCtx.fillStyle = "#586068";
+          hCtx.fillText(dateLabel, x + titleW + 16, y + 7);
+        }
+      } else {
+        hCtx.font = "700 23px " + FONT_FAMILY;
+        var pillW = Math.ceil(hCtx.measureText(badgeText).width) + 32;
+        drawRoundedRect(hCtx, x, y, pillW, 40, 10);
+        hCtx.fillStyle = "#274463";
+        hCtx.fill();
+        hCtx.fillStyle = "#FAF8F4";
+        hCtx.fillText(badgeText, x + 16, y + 8);
+        if (dateLabel) {
+          hCtx.font = "600 24px " + FONT_FAMILY;
+          hCtx.fillStyle = "#586068";
+          hCtx.fillText(dateLabel, x + pillW + 14, y + 7);
+        }
+      }
+    }
+
+    trip.days.forEach(function (day, index) {
+      renderSectionBlock({
+        badge: "Day " + (index + 1),
+        dateText: getDayDateLabel(trip.startDate, index),
+        items: day.items || [],
+        isUnscheduled: false
+      });
+    });
+
     if (Array.isArray(trip.unscheduled) && trip.unscheduled.length > 0) {
-      unscheduledHtml =
-        '<section class="day-card unscheduled-card">' +
-          '<div class="day-header"><span class="unscheduled-title">待排區</span><span class="day-date">尚未決定哪一天</span></div>' +
-          '<ul class="item-list">' +
-          trip.unscheduled.map(function (item) {
-            var timeHtml = item.time
-              ? '<span class="time-tag">' + escapeHtml(item.time) + "</span>"
-              : "";
-            var noteHtml = item.note
-              ? '<p class="item-note">－ ' + escapeHtml(item.note) + "</p>"
-              : "";
-            return (
-              '<li class="item-card">' +
-                '<div class="item-top">' + timeHtml + '<span class="item-loc">' + escapeHtml(item.location) + "</span></div>" +
-                noteHtml +
-              "</li>"
-            );
-          }).join("") +
-          "</ul>" +
-        "</section>";
+      renderSectionBlock({
+        badge: "待排區",
+        dateText: "尚未決定哪一天",
+        items: trip.unscheduled,
+        isUnscheduled: true
+      });
     }
 
-    var metaRows = "";
-    if (trip.destination) {
-      metaRows += '<p class="trip-meta"><strong>目的地：</strong>' + escapeHtml(trip.destination) + "</p>";
-    }
-    if (trip.note) {
-      metaRows += '<p class="trip-meta">－ ' + escapeHtml(trip.note) + "</p>";
+    // 3. 在每頁底部加上頁碼與簡短標記
+    var totalPages = pages.length;
+    for (var pIdx = 0; pIdx < totalPages; pIdx++) {
+      var fCtx = pages[pIdx].ctx;
+      fCtx.font = "500 20px " + FONT_FAMILY;
+      fCtx.fillStyle = "#848882";
+      fCtx.textBaseline = "bottom";
+      fCtx.textAlign = "center";
+      fCtx.fillText(
+        "Next Travel 行程表  ・  第 " + (pIdx + 1) + " / " + totalPages + " 頁",
+        PAGE_W / 2,
+        PAGE_H - 36
+      );
+      fCtx.textAlign = "left";
     }
 
-    return (
-      "<!DOCTYPE html>\n" +
-      '<html lang="zh-Hant">\n<head>\n' +
-      '  <meta charset="UTF-8">\n' +
-      '  <meta name="viewport" content="width=device-width, initial-scale=1.0">\n' +
-      "  <title>" + escapeHtml(trip.name) + " — 行程表</title>\n" +
-      "  <style>\n" +
-      "    * { box-sizing: border-box; }\n" +
-      '    body { margin: 0; padding: 20px 16px 36px; background: #F5F1E8; color: #232931; font-family: "Hiragino Sans", "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif; line-height: 1.6; }\n' +
-      "    .sheet { max-width: 620px; margin: 0 auto; }\n" +
-      "    .hero { background: #FCF9F3; border: 1px solid #E2DACB; border-left: 4px solid #274463; border-radius: 14px; padding: 18px 16px; margin-bottom: 18px; }\n" +
-      "    .kicker { font-size: 12px; letter-spacing: 0.12em; color: #274463; font-weight: 600; }\n" +
-      "    h1 { margin: 4px 0 6px; font-size: 22px; line-height: 1.3; }\n" +
-      "    .dates { margin: 0; font-size: 14px; color: #586068; font-weight: 600; }\n" +
-      "    .trip-meta { margin: 8px 0 0; font-size: 14px; color: #586068; white-space: pre-wrap; }\n" +
-      "    .day-card { background: #FCF9F3; border: 1px solid #E2DACB; border-radius: 14px; padding: 15px 14px; margin-bottom: 14px; }\n" +
-      "    .unscheduled-card { background: #F8F4EC; border-style: dashed; border-color: #CFC5B2; }\n" +
-      "    .day-header { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }\n" +
-      "    .day-pill { display: inline-block; padding: 3px 10px; border-radius: 7px; background: #274463; color: #FAF8F4; font-size: 13px; font-weight: 700; }\n" +
-      "    .unscheduled-title { font-size: 16px; font-weight: 700; color: #232931; }\n" +
-      "    .day-date { font-size: 14px; font-weight: 600; color: #586068; }\n" +
-      "    .item-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 9px; }\n" +
-      "    .item-card { background: #FFFFFF; border: 1px solid #E2DACB; border-radius: 10px; padding: 10px 12px; }\n" +
-      "    .item-top { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px; }\n" +
-      "    .time-tag { display: inline-block; padding: 2px 8px; border-radius: 6px; background: #E7EEF4; color: #274463; font-size: 12px; font-weight: 700; }\n" +
-      "    .time-unset { background: #F5F1E8; color: #848882; font-weight: 500; }\n" +
-      "    .item-loc { font-size: 16px; font-weight: 700; color: #232931; word-break: break-word; }\n" +
-      "    .item-note { margin: 6px 0 0; font-size: 13.5px; color: #586068; white-space: pre-wrap; word-break: break-word; }\n" +
-      "    .empty-slot { margin: 0; padding: 12px; border: 1px dashed #E2DACB; border-radius: 9px; text-align: center; font-size: 13px; color: #848882; }\n" +
-      "    .foot { margin-top: 20px; text-align: center; font-size: 12px; color: #848882; }\n" +
-      "    @media print { body { background: #FFFFFF; padding: 0; } .day-card { break-inside: avoid; } }\n" +
-      "  </style>\n" +
-      "</head>\n<body>\n  <main class=\"sheet\">\n" +
-      '    <header class="hero">\n' +
-      '      <div class="kicker">Next Travel 行程分享</div>\n' +
-      "      <h1>" + escapeHtml(trip.name) + "</h1>\n" +
-      '      <p class="dates">' + escapeHtml(formatDisplayDate(trip.startDate) + " ～ " + formatDisplayDate(trip.endDate)) + "</p>\n" +
-      (metaRows ? "      " + metaRows + "\n" : "") +
-      "    </header>\n" +
-      "    " + daysHtml + "\n" +
-      (unscheduledHtml ? "    " + unscheduledHtml + "\n" : "") +
-      '    <p class="foot">離線行程表・用手機瀏覽器或檔案即可閱讀</p>\n' +
-      "  </main>\n</body>\n</html>"
+    // 4. 打包成標準多頁 PDF 1.4（每頁嵌為清晰 JPEG）
+    return buildPdfFromCanvases(pages.map(function (p) { return p.canvas; }), PAGE_W, PAGE_H);
+  }
+
+  function dataUrlToUint8Array(dataUrl) {
+    var base64 = dataUrl.split(",")[1];
+    var binary = atob(base64);
+    var bytes = new Uint8Array(binary.length);
+    for (var i = 0; i < binary.length; i++) {
+      bytes[i] = binary.charCodeAt(i);
+    }
+    return bytes;
+  }
+
+  function buildPdfFromCanvases(canvases, imgW, imgH) {
+    var encoder = new TextEncoder();
+    var chunks = [];
+    var byteLen = 0;
+
+    function pushBytes(u8) {
+      chunks.push(u8);
+      byteLen += u8.length;
+    }
+
+    function pushText(str) {
+      pushBytes(encoder.encode(str));
+    }
+
+    // PDF Header + binary marker
+    pushText("%PDF-1.4\n%");
+    pushBytes(new Uint8Array([0xE2, 0xE3, 0xCF, 0xD3, 0x0A]));
+
+    var pageCount = canvases.length;
+    var totalObjects = 2 + pageCount * 3;
+    var offsets = new Array(totalObjects + 1);
+    offsets[0] = 0;
+
+    var kidsRefs = [];
+    for (var i = 0; i < pageCount; i++) {
+      kidsRefs.push((3 + i * 3) + " 0 R");
+    }
+
+    offsets[1] = byteLen;
+    pushText("1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n");
+
+    offsets[2] = byteLen;
+    pushText("2 0 obj\n<< /Type /Pages /Kids [ " + kidsRefs.join(" ") + " ] /Count " + pageCount + " >>\nendobj\n");
+
+    for (var p = 0; p < pageCount; p++) {
+      var pageObjId = 3 + p * 3;
+      var contentObjId = pageObjId + 1;
+      var imgObjId = pageObjId + 2;
+
+      var jpegDataUrl = canvases[p].toDataURL("image/jpeg", 0.9);
+      var jpegBytes = dataUrlToUint8Array(jpegDataUrl);
+
+      offsets[pageObjId] = byteLen;
+      pushText(
+        pageObjId + " 0 obj\n" +
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] " +
+        "/Resources << /XObject << /Im0 " + imgObjId + " 0 R >> >> " +
+        "/Contents " + contentObjId + " 0 R >>\nendobj\n"
+      );
+
+      var contentStr = "q\n595.28 0 0 841.89 0 0 cm\n/Im0 Do\nQ\n";
+      offsets[contentObjId] = byteLen;
+      pushText(
+        contentObjId + " 0 obj\n<< /Length " + contentStr.length + " >>\nstream\n" +
+        contentStr +
+        "endstream\nendobj\n"
+      );
+
+      offsets[imgObjId] = byteLen;
+      pushText(
+        imgObjId + " 0 obj\n" +
+        "<< /Type /XObject /Subtype /Image /Width " + imgW + " /Height " + imgH +
+        " /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length " + jpegBytes.length + " >>\nstream\n"
+      );
+      pushBytes(jpegBytes);
+      pushText("\nendstream\nendobj\n");
+    }
+
+    var xrefOffset = byteLen;
+    pushText("xref\n0 " + (totalObjects + 1) + "\n");
+    pushText("0000000000 65535 f \n");
+    for (var objIdx = 1; objIdx <= totalObjects; objIdx++) {
+      var offStr = String(offsets[objIdx]).padStart(10, "0");
+      pushText(offStr + " 00000 n \n");
+    }
+
+    pushText(
+      "trailer\n<< /Size " + (totalObjects + 1) + " /Root 1 0 R >>\n" +
+      "startxref\n" + xrefOffset + "\n%%EOF\n"
     );
+
+    var finalBytes = new Uint8Array(byteLen);
+    var pos = 0;
+    for (var c = 0; c < chunks.length; c++) {
+      finalBytes.set(chunks[c], pos);
+      pos += chunks[c].length;
+    }
+    return finalBytes;
   }
 
   function showShareItineraryFeedback(message, type) {
@@ -2692,10 +3070,18 @@
 
     var safeName = window.NextTravelStorage.sanitizeFilenamePart(trip.name, "旅程");
     var todayStr = formatDateInputValue(new Date());
-    var isHtml = format === "html";
-    var filename = "NextTravel_行程_" + safeName + "_" + todayStr + (isHtml ? ".html" : ".txt");
-    var content = isHtml ? buildCompanionHtml(trip) : buildCompanionTxt(trip);
-    var mimeType = isHtml ? "text/html;charset=utf-8" : "text/plain;charset=utf-8";
+    var isPdf = format === "pdf";
+    var filename = "NextTravel_行程_" + safeName + "_" + todayStr + (isPdf ? ".pdf" : ".txt");
+    var content;
+    var mimeType;
+
+    try {
+      content = isPdf ? buildCompanionPdfBytes(trip) : buildCompanionTxt(trip);
+      mimeType = isPdf ? "application/pdf" : "text/plain;charset=utf-8";
+    } catch (err) {
+      showShareItineraryFeedback("產生行程檔案時發生狀況，請改試純文字檔（.txt）。", "error");
+      return;
+    }
 
     shareOrDownloadFile(filename, content, mimeType)
       .then(function (outcome) {
@@ -2703,7 +3089,7 @@
           showShareItineraryFeedback("", "");
           return;
         }
-        var label = isHtml ? "排版行程單（.html）" : "純文字行程（.txt）";
+        var label = isPdf ? "排版行程單（.pdf）" : "純文字行程（.txt）";
         if (outcome === "shared") {
           showShareItineraryFeedback("已送出" + label + "，旅伴收到後點開就能閱讀。", "success");
         } else {
@@ -2872,8 +3258,8 @@
     shareItineraryModalBackdrop.addEventListener("click", function (event) {
       if (event.target === shareItineraryModalBackdrop) closeShareItineraryModal();
     });
-    exportShareHtmlBtn.addEventListener("click", function () {
-      handleExportCompanionItinerary("html");
+    exportSharePdfBtn.addEventListener("click", function () {
+      handleExportCompanionItinerary("pdf");
     });
     exportShareTxtBtn.addEventListener("click", function () {
       handleExportCompanionItinerary("txt");
