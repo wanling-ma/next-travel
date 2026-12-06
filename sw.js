@@ -4,7 +4,7 @@
    斷網或出國搭機時也能正常開啟使用。
    ========================================================= */
 
-var CACHE_NAME = "next-travel-cache-v1";
+var CACHE_NAME = "next-travel-cache-v2";
 var CORE_ASSETS = [
   "./",
   "./index.html",

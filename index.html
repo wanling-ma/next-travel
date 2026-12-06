@@ -187,16 +187,13 @@
 
       <!-- 分頁 1：行程 -->
       <section id="tabPanelItinerary" class="tab-panel">
-        <div class="share-itinerary-bar">
-          <div class="share-itinerary-copy">
-            <span class="share-itinerary-title">要分享給同行友人嗎？</span>
-            <span class="share-itinerary-desc">可匯出對方手機直接點開就能讀的行程表</span>
-          </div>
-          <button
-            type="button"
-            class="btn-inline-add share-itinerary-btn"
-            id="openShareItineraryBtn"
-          >匯出行程給旅伴</button>
+        <!-- 依日期產生的各天區塊 -->
+        <div id="daysContainer" class="days-container"></div>
+
+        <div class="add-day-wrap">
+          <button type="button" class="btn btn-secondary btn-add-day" id="addDayBtn">
+            ＋ 新增一天
+          </button>
         </div>
 
         <!-- 待排區（未決定哪一天） -->
@@ -223,13 +220,16 @@
           ></ul>
         </section>
 
-        <!-- 依日期產生的各天區塊 -->
-        <div id="daysContainer" class="days-container"></div>
-
-        <div class="add-day-wrap">
-          <button type="button" class="btn btn-secondary btn-add-day" id="addDayBtn">
-            ＋ 新增一天
-          </button>
+        <div class="share-itinerary-bar">
+          <div class="share-itinerary-copy">
+            <span class="share-itinerary-title">要分享給同行友人嗎？</span>
+            <span class="share-itinerary-desc">可匯出對方手機直接點開就能讀的行程表</span>
+          </div>
+          <button
+            type="button"
+            class="btn-inline-add share-itinerary-btn"
+            id="openShareItineraryBtn"
+          >匯出行程給旅伴</button>
         </div>
       </section>
 

@@ -547,6 +547,30 @@
     return handle;
   }
 
+  function createActionIconSvg(type) {
+    var svgNS = "http://www.w3.org/2000/svg";
+    var svg = document.createElementNS(svgNS, "svg");
+    svg.setAttribute("class", "item-icon-svg");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("fill", "none");
+    svg.setAttribute("stroke", "currentColor");
+    svg.setAttribute("stroke-width", "1.9");
+    svg.setAttribute("stroke-linecap", "round");
+    svg.setAttribute("stroke-linejoin", "round");
+    svg.setAttribute("aria-hidden", "true");
+
+    var path = document.createElementNS(svgNS, "path");
+    if (type === "move") {
+      path.setAttribute("d", "M7 16V4m0 0L4 7m3-3 3 3M17 8v12m0 0 3-3m-3 3-3-3");
+    } else if (type === "edit") {
+      path.setAttribute("d", "M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z");
+    } else {
+      path.setAttribute("d", "M3 6h18M8 6V4h8v2m-9 0 1 14h8l1-14M10 11v5m4-5v5");
+    }
+    svg.appendChild(path);
+    return svg;
+  }
+
   function createItineraryItemElement(item, containerId) {
     var li = document.createElement("li");
     li.className = "itinerary-item";
@@ -568,6 +592,9 @@
     var body = document.createElement("div");
     body.className = "itinerary-item-body";
 
+    var headRow = document.createElement("div");
+    headRow.className = "itinerary-item-head";
+
     var topLine = document.createElement("div");
     topLine.className = "itinerary-item-top";
 
@@ -586,38 +613,36 @@
 
     topLine.appendChild(timeTag);
     topLine.appendChild(locSpan);
-    body.appendChild(topLine);
-
-    if (item.note) {
-      var noteP = document.createElement("p");
-      noteP.className = "item-note-text";
-      noteP.textContent = item.note;
-      body.appendChild(noteP);
-    }
 
     var actionRow = document.createElement("div");
-    actionRow.className = "itinerary-item-actions";
+    actionRow.className = "itinerary-item-inline-actions";
 
     var moveBtn = document.createElement("button");
     moveBtn.type = "button";
-    moveBtn.className = "item-mini-btn";
-    moveBtn.textContent = "移動";
+    moveBtn.className = "item-icon-btn";
+    moveBtn.title = "移動";
+    moveBtn.setAttribute("aria-label", "移動行程：" + item.location);
+    moveBtn.appendChild(createActionIconSvg("move"));
     moveBtn.addEventListener("click", function () {
       openMoveItemModal(item, containerId);
     });
 
     var editBtn = document.createElement("button");
     editBtn.type = "button";
-    editBtn.className = "item-mini-btn";
-    editBtn.textContent = "編輯";
+    editBtn.className = "item-icon-btn";
+    editBtn.title = "編輯";
+    editBtn.setAttribute("aria-label", "編輯行程：" + item.location);
+    editBtn.appendChild(createActionIconSvg("edit"));
     editBtn.addEventListener("click", function () {
       openEditItemModal(item, containerId);
     });
 
     var delBtn = document.createElement("button");
     delBtn.type = "button";
-    delBtn.className = "item-mini-btn item-mini-btn-delete";
-    delBtn.textContent = "刪除";
+    delBtn.className = "item-icon-btn item-icon-btn-delete";
+    delBtn.title = "刪除";
+    delBtn.setAttribute("aria-label", "刪除行程：" + item.location);
+    delBtn.appendChild(createActionIconSvg("delete"));
     delBtn.addEventListener("click", function () {
       requestDeleteItem(item);
     });
@@ -625,7 +650,17 @@
     actionRow.appendChild(moveBtn);
     actionRow.appendChild(editBtn);
     actionRow.appendChild(delBtn);
-    body.appendChild(actionRow);
+
+    headRow.appendChild(topLine);
+    headRow.appendChild(actionRow);
+    body.appendChild(headRow);
+
+    if (item.note) {
+      var noteP = document.createElement("p");
+      noteP.className = "item-note-text";
+      noteP.textContent = item.note;
+      body.appendChild(noteP);
+    }
 
     li.appendChild(handle);
     li.appendChild(body);
@@ -2182,7 +2217,7 @@
     }, 1500);
   }
 
-  function shareOrDownloadFile(filename, content, mimeType, shareTitle) {
+  function shareOrDownloadFile(filename, content, mimeType) {
     try {
       if (
         typeof File === "function" &&
@@ -2192,7 +2227,6 @@
         var fileObj = new File([content], filename, { type: mimeType });
         if (navigator.canShare({ files: [fileObj] })) {
           return navigator.share({
-            title: shareTitle,
             files: [fileObj]
           }).then(function () {
             return "shared";
@@ -2461,7 +2495,7 @@
       lines.push("目的地：" + trip.destination);
     }
     if (trip.note) {
-      lines.push("旅程備註：" + trip.note);
+      lines.push("－ " + trip.note);
     }
     lines.push("");
 
@@ -2471,12 +2505,12 @@
         lines.push("  （這一天目前沒有安排行程）");
       } else {
         day.items.forEach(function (item) {
-          var timePrefix = item.time ? item.time + " " : "（未定時間）";
+          var timePrefix = item.time ? item.time + " " : "";
           lines.push("  • " + timePrefix + item.location);
           if (item.note) {
             var noteLines = String(item.note).split(/\r?\n/);
             noteLines.forEach(function (nLine, nIdx) {
-              lines.push((nIdx === 0 ? "    備註：" : "          ") + nLine);
+              lines.push((nIdx === 0 ? "    － " : "       ") + nLine);
             });
           }
         });
@@ -2490,7 +2524,10 @@
         var timePrefix = item.time ? item.time + " " : "";
         lines.push("  • " + timePrefix + item.location);
         if (item.note) {
-          lines.push("    備註：" + item.note);
+          var uNoteLines = String(item.note).split(/\r?\n/);
+          uNoteLines.forEach(function (nLine, nIdx) {
+            lines.push((nIdx === 0 ? "    － " : "       ") + nLine);
+          });
         }
       });
       lines.push("");
@@ -2512,9 +2549,9 @@
         itemsHtml = '<ul class="item-list">' + day.items.map(function (item) {
           var timeHtml = item.time
             ? '<span class="time-tag">' + escapeHtml(item.time) + "</span>"
-            : '<span class="time-tag time-unset">未定時間</span>';
+            : "";
           var noteHtml = item.note
-            ? '<p class="item-note">' + escapeHtml(item.note) + "</p>"
+            ? '<p class="item-note">－ ' + escapeHtml(item.note) + "</p>"
             : "";
           return (
             '<li class="item-card">' +
@@ -2542,9 +2579,9 @@
           trip.unscheduled.map(function (item) {
             var timeHtml = item.time
               ? '<span class="time-tag">' + escapeHtml(item.time) + "</span>"
-              : '<span class="time-tag time-unset">未定時間</span>';
+              : "";
             var noteHtml = item.note
-              ? '<p class="item-note">' + escapeHtml(item.note) + "</p>"
+              ? '<p class="item-note">－ ' + escapeHtml(item.note) + "</p>"
               : "";
             return (
               '<li class="item-card">' +
@@ -2562,7 +2599,7 @@
       metaRows += '<p class="trip-meta"><strong>目的地：</strong>' + escapeHtml(trip.destination) + "</p>";
     }
     if (trip.note) {
-      metaRows += '<p class="trip-meta"><strong>備註：</strong>' + escapeHtml(trip.note) + "</p>";
+      metaRows += '<p class="trip-meta">－ ' + escapeHtml(trip.note) + "</p>";
     }
 
     return (
@@ -2660,7 +2697,7 @@
     var content = isHtml ? buildCompanionHtml(trip) : buildCompanionTxt(trip);
     var mimeType = isHtml ? "text/html;charset=utf-8" : "text/plain;charset=utf-8";
 
-    shareOrDownloadFile(filename, content, mimeType, trip.name + " 行程表")
+    shareOrDownloadFile(filename, content, mimeType)
       .then(function (outcome) {
         if (outcome === "cancelled") {
           showShareItineraryFeedback("", "");

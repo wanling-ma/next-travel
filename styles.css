@@ -628,7 +628,8 @@ body {
   background-color: #F8F4EC;
   border: 1px dashed var(--line-strong);
   box-shadow: none;
-  margin-bottom: 22px;
+  margin-top: 20px;
+  margin-bottom: 16px;
 }
 
 .days-container {
@@ -835,11 +836,71 @@ body {
   min-width: 0;
 }
 
+.itinerary-item-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
 .itinerary-item-top {
+  flex: 1;
+  min-width: 0;
   display: flex;
   align-items: baseline;
   flex-wrap: wrap;
   gap: 8px;
+}
+
+.itinerary-item-inline-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+  margin-top: -2px;
+  margin-right: -4px;
+}
+
+.item-icon-btn {
+  appearance: none;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  color: var(--ink-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+}
+
+.item-icon-btn:hover {
+  background-color: var(--indigo-tint);
+  border-color: var(--indigo-border);
+  color: var(--indigo);
+}
+
+.item-icon-btn:active {
+  transform: scale(0.95);
+}
+
+.item-icon-btn-delete {
+  color: var(--ink-muted);
+}
+
+.item-icon-btn-delete:hover {
+  background-color: var(--vermilion-tint);
+  border-color: #E4D0CD;
+  color: var(--vermilion);
+}
+
+.item-icon-svg {
+  width: 15px;
+  height: 15px;
+  display: block;
 }
 
 .item-time-tag {
@@ -1861,7 +1922,8 @@ body {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  margin-bottom: 16px;
+  margin-top: 4px;
+  margin-bottom: 0;
   padding: 11px 14px;
   background-color: var(--bg-card);
   border: 1px solid var(--line-soft);
