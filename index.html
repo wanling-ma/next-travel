@@ -1,0 +1,935 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Next Travel">
+  <meta name="theme-color" content="#F5F1E8">
+  <title>Next Travel</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="180x180" href="icons/icon-a-180.png" id="appFaviconLink">
+  <link rel="apple-touch-icon" sizes="180x180" href="icons/icon-a-180.png" id="appleTouchIconLink">
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="storage.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <div class="paper-grain" aria-hidden="true"></div>
+
+  <!-- 低調不張揚的友禪／和式和紙背景小貼紙 -->
+  <div class="bg-stickers" aria-hidden="true">
+    <!-- 1. 友禪梅花圓紋貼紙（右上） -->
+    <svg class="washi-sticker sticker-ume" viewBox="0 0 96 96" fill="none">
+      <rect x="6" y="6" width="84" height="84" rx="18" fill="#E7EEF4" stroke="#274463" stroke-width="1.5" stroke-dasharray="4 3"/>
+      <circle cx="48" cy="31" r="10" fill="#A64037" fill-opacity="0.45"/>
+      <circle cx="64" cy="43" r="10" fill="#274463" fill-opacity="0.45"/>
+      <circle cx="58" cy="62" r="10" fill="#A64037" fill-opacity="0.45"/>
+      <circle cx="38" cy="62" r="10" fill="#274463" fill-opacity="0.45"/>
+      <circle cx="32" cy="43" r="10" fill="#B5945B" fill-opacity="0.5"/>
+      <circle cx="48" cy="48" r="6" fill="#FCF9F3" stroke="#274463" stroke-width="1.5"/>
+    </svg>
+
+    <!-- 2. 鎌倉波紋與千鳥小郵票（左中上） -->
+    <svg class="washi-sticker sticker-chidori" viewBox="0 0 100 84" fill="none">
+      <path d="M8 10 H92 V74 H8 Z" fill="#FCF9F3" stroke="#274463" stroke-width="1.5" stroke-dasharray="3 3"/>
+      <path d="M18 58 Q30 48 42 58 T66 58 T84 58" stroke="#274463" stroke-width="1.8" stroke-linecap="round"/>
+      <path d="M22 65 Q34 55 46 65 T70 65" stroke="#4B705D" stroke-width="1.5" stroke-linecap="round"/>
+      <path d="M35 36 C38 28 45 27 49 32 C53 26 60 28 62 35 C56 36 53 39 49 41 C45 39 41 36 35 36 Z" fill="#274463"/>
+      <circle cx="67" cy="24" r="5" fill="#B5945B" fill-opacity="0.7"/>
+    </svg>
+
+    <!-- 3. 友禪七寶紋小方紙片（右中） -->
+    <svg class="washi-sticker sticker-shippo" viewBox="0 0 92 92" fill="none">
+      <rect x="7" y="7" width="78" height="78" rx="10" fill="#E5EFEA" stroke="#29523F" stroke-width="1.4"/>
+      <circle cx="46" cy="46" r="22" stroke="#29523F" stroke-width="1.4"/>
+      <circle cx="24" cy="46" r="22" stroke="#274463" stroke-width="1.2"/>
+      <circle cx="68" cy="46" r="22" stroke="#274463" stroke-width="1.2"/>
+      <circle cx="46" cy="24" r="22" stroke="#274463" stroke-width="1.2"/>
+      <circle cx="46" cy="68" r="22" stroke="#274463" stroke-width="1.2"/>
+      <circle cx="46" cy="46" r="3.5" fill="#B5945B"/>
+    </svg>
+
+    <!-- 4. 麻葉紋圓印貼紙（左下） -->
+    <svg class="washi-sticker sticker-asanoha" viewBox="0 0 92 92" fill="none">
+      <circle cx="46" cy="46" r="38" fill="#F7EAE8" stroke="#A64037" stroke-width="1.5"/>
+      <circle cx="46" cy="46" r="31" stroke="#A64037" stroke-width="1" stroke-dasharray="3 3"/>
+      <polygon points="46,16 72,61 20,61" stroke="#A64037" stroke-width="1.3" fill="none"/>
+      <polygon points="46,76 72,31 20,31" stroke="#274463" stroke-width="1.3" fill="none"/>
+      <line x1="46" y1="16" x2="46" y2="76" stroke="#B5945B" stroke-width="1.1"/>
+      <line x1="20" y1="31" x2="72" y2="61" stroke="#B5945B" stroke-width="1.1"/>
+      <line x1="72" y1="31" x2="20" y2="61" stroke="#B5945B" stroke-width="1.1"/>
+    </svg>
+
+    <!-- 5. 銀杏葉和紙貼紙（右下） -->
+    <svg class="washi-sticker sticker-ginkgo" viewBox="0 0 96 80" fill="none">
+      <rect x="8" y="14" width="80" height="52" rx="8" fill="#EFE7D6" stroke="#B5945B" stroke-width="1.4"/>
+      <path d="M40 54 L40 42 C28 38 24 25 32 19 C36 22 39 24 40 27 C42 24 45 21 49 19 C56 25 52 38 40 42" fill="#B5945B" fill-opacity="0.6" stroke="#8A6C38" stroke-width="1.3" stroke-linejoin="round"/>
+      <path d="M62 56 L62 47 C54 44 51 35 57 30 C60 32 61 34 62 36 C63 34 65 32 68 30 C73 35 70 44 62 47" fill="#4B705D" fill-opacity="0.55" stroke="#29523F" stroke-width="1.2" stroke-linejoin="round"/>
+    </svg>
+  </div>
+
+  <!-- =========================================================
+       第一層：旅程總覽（首頁）
+       ========================================================= -->
+  <div class="app-shell" id="overviewView">
+    <header class="app-header">
+      <div class="header-inner">
+        <div class="brand-group">
+          <span class="brand-kicker">個人旅行手帳</span>
+          <h1 class="brand-title">Next Travel</h1>
+        </div>
+        <div class="header-right">
+          <div class="header-meta" id="tripSummaryMeta" aria-live="polite"></div>
+          <div class="header-btn-row">
+            <button type="button" class="header-backup-btn" id="openIconGuideBtn">
+              桌面圖示／安裝
+            </button>
+            <button type="button" class="header-backup-btn" id="openBackupModalBtn">
+              備份／還原
+            </button>
+          </div>
+        </div>
+      </div>
+      <div class="header-rule" aria-hidden="true"></div>
+    </header>
+
+    <main class="main-content" id="mainContent">
+      <div id="storageNotice" class="storage-notice" role="alert" hidden></div>
+      <div id="overviewInfoNotice" class="info-notice" role="status" hidden></div>
+
+      <div id="tripListArea">
+        <section class="trip-section" id="activeTripsSection" hidden>
+          <div class="section-heading-row">
+            <h2 class="section-heading">進行中與即將出發</h2>
+            <span class="section-count" id="activeCount"></span>
+          </div>
+          <ul class="trip-list" id="activeTripList"></ul>
+        </section>
+
+        <section class="trip-section trip-section-ended" id="endedTripsSection" hidden>
+          <div class="section-heading-row">
+            <h2 class="section-heading">已結束的旅程</h2>
+            <span class="section-count" id="endedCount"></span>
+          </div>
+          <ul class="trip-list" id="endedTripList"></ul>
+        </section>
+      </div>
+
+      <section class="empty-state" id="emptyState" hidden>
+        <div class="empty-card">
+          <div class="empty-stamp" aria-hidden="true">旅</div>
+          <h2 class="empty-title">還沒有任何旅程記錄</h2>
+          <p class="empty-desc">
+            先寫下下一趟想去的地方與日期，<br>
+            所有內容都會安全保存在這台裝置裡。
+          </p>
+          <button type="button" class="btn btn-primary empty-action-btn" id="emptyAddBtn">
+            建立第一趟旅程
+          </button>
+        </div>
+      </section>
+    </main>
+
+    <footer class="bottom-bar" id="overviewBottomBar">
+      <div class="bottom-bar-inner">
+        <button type="button" class="btn btn-primary btn-add-trip" id="addTripBtn">
+          <span class="btn-plus" aria-hidden="true">＋</span>
+          <span>新增旅程</span>
+        </button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- =========================================================
+       第二層：單趟旅程內部（行程 / 採買清單 / 準備物品）
+       ========================================================= -->
+  <div class="app-shell" id="tripDetailView" hidden>
+    <header class="app-header detail-header">
+      <div class="detail-nav-row">
+        <button type="button" class="back-btn" id="backToOverviewBtn">
+          <span aria-hidden="true">←</span>
+          <span>所有旅程</span>
+        </button>
+        <span class="status-badge" id="detailStatusBadge"></span>
+      </div>
+
+      <div class="detail-title-block">
+        <h1 class="detail-trip-title" id="detailTripTitle"></h1>
+        <p class="detail-trip-dates" id="detailTripDates"></p>
+      </div>
+
+      <nav class="detail-tabs" aria-label="旅程分頁">
+        <button
+          type="button"
+          class="detail-tab is-active"
+          data-tab="itinerary"
+          aria-selected="true"
+        >行程</button>
+        <button
+          type="button"
+          class="detail-tab"
+          data-tab="shopping"
+          aria-selected="false"
+        >採買清單</button>
+        <button
+          type="button"
+          class="detail-tab"
+          data-tab="packing"
+          aria-selected="false"
+        >準備物品</button>
+      </nav>
+    </header>
+
+    <main class="main-content detail-main-content">
+      <div id="detailNotice" class="info-notice" role="status" hidden></div>
+
+      <!-- 分頁 1：行程 -->
+      <section id="tabPanelItinerary" class="tab-panel">
+        <div class="share-itinerary-bar">
+          <div class="share-itinerary-copy">
+            <span class="share-itinerary-title">要分享給同行友人嗎？</span>
+            <span class="share-itinerary-desc">可匯出對方手機直接點開就能讀的行程表</span>
+          </div>
+          <button
+            type="button"
+            class="btn-inline-add share-itinerary-btn"
+            id="openShareItineraryBtn"
+          >匯出行程給旅伴</button>
+        </div>
+
+        <!-- 待排區（未決定哪一天） -->
+        <section class="itinerary-block unscheduled-block">
+          <div class="block-header">
+            <div class="block-title-group">
+              <div class="block-title-line">
+                <h2 class="block-title">待排區</h2>
+                <span class="block-subbadge">未決定哪一天</span>
+              </div>
+              <p class="block-hint">先把想去的景點存下來，確定日期後再拖曳或移到指定天數。</p>
+            </div>
+            <button
+              type="button"
+              class="btn-inline-add"
+              id="addUnscheduledItemBtn"
+            >＋ 新增</button>
+          </div>
+
+          <ul
+            class="itinerary-list drop-zone"
+            id="unscheduledList"
+            data-drop-container="unscheduled"
+          ></ul>
+        </section>
+
+        <!-- 依日期產生的各天區塊 -->
+        <div id="daysContainer" class="days-container"></div>
+
+        <div class="add-day-wrap">
+          <button type="button" class="btn btn-secondary btn-add-day" id="addDayBtn">
+            ＋ 新增一天
+          </button>
+        </div>
+      </section>
+
+      <!-- 分頁 2：採買清單 -->
+      <section id="tabPanelShopping" class="tab-panel" hidden>
+        <div class="summary-card" id="shoppingSummaryCard">
+          <div class="summary-top-row summary-card-head">
+            <span class="summary-card-heading">採買金額統計</span>
+            <span class="summary-count" id="shoppingCountLabel"></span>
+          </div>
+
+          <div class="summary-columns">
+            <div class="summary-col summary-col-actual">
+              <span class="summary-label">實際花費（已買）</span>
+              <div class="budget-totals-row" id="shoppingActualTotals"></div>
+            </div>
+
+            <div class="summary-col summary-col-estimated">
+              <span class="summary-label">預估總金額</span>
+              <div class="budget-totals-row" id="shoppingBudgetTotals"></div>
+            </div>
+          </div>
+        </div>
+
+        <ul
+          class="shopping-list drop-zone"
+          id="shoppingListEl"
+          data-drop-mode="shopping"
+        ></ul>
+
+        <div class="tab-empty-card" id="shoppingEmptyEl" hidden>
+          <p class="tab-empty-title">採買清單還是空的</p>
+          <p class="tab-empty-desc">
+            可以記下想買的伴手禮、哪裡買、大約預算，也能拍下商品照片方便對照。
+          </p>
+        </div>
+      </section>
+
+      <!-- 分頁 3：準備物品 -->
+      <section id="tabPanelPacking" class="tab-panel" hidden>
+        <div class="packing-summary-bar" id="packingSummaryBar">
+          <span class="packing-progress-text" id="packingProgressText"></span>
+          <span class="packing-drag-hint">按住左側 ⋮⋮ 可上下調整順序</span>
+        </div>
+
+        <ul
+          class="packing-list drop-zone"
+          id="packingListEl"
+          data-drop-mode="packing"
+        ></ul>
+
+        <div class="tab-empty-card" id="packingEmptyEl" hidden>
+          <p class="tab-empty-title">目前沒有準備物品</p>
+          <p class="tab-empty-desc">點擊下方按鈕即可新增要帶出門的物品。</p>
+        </div>
+      </section>
+    </main>
+
+    <footer class="bottom-bar" id="detailBottomBar">
+      <div class="bottom-bar-inner">
+        <button type="button" class="btn btn-primary btn-add-trip" id="quickAddItemBtn">
+          <span class="btn-plus" aria-hidden="true">＋</span>
+          <span id="detailBottomBtnLabel">新增行程</span>
+        </button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- =========================================================
+       彈出視窗：新增／編輯旅程
+       ========================================================= -->
+  <div class="modal-backdrop" id="tripModalBackdrop" hidden>
+    <div
+      class="modal-sheet"
+      id="tripModal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="tripModalTitle"
+    >
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div class="modal-header">
+        <h2 class="modal-title" id="tripModalTitle">新增旅程</h2>
+        <button
+          type="button"
+          class="btn-close"
+          id="closeTripModalBtn"
+          aria-label="關閉視窗"
+        >✕</button>
+      </div>
+
+      <form id="tripForm" class="trip-form" novalidate>
+        <input type="hidden" id="tripIdInput">
+
+        <div class="form-field">
+          <label class="form-label" for="tripNameInput">
+            旅程名稱 <span class="required-mark">必填</span>
+          </label>
+          <input
+            type="text"
+            id="tripNameInput"
+            class="form-input"
+            placeholder="例如：鎌倉海岸五日散步"
+            maxlength="60"
+            required
+          >
+        </div>
+
+        <div class="form-row-dates">
+          <div class="form-field">
+            <label class="form-label" for="tripStartInput">
+              出發日 <span class="required-mark">必填</span>
+            </label>
+            <input type="date" id="tripStartInput" class="form-input" required>
+          </div>
+
+          <div class="form-field">
+            <label class="form-label" for="tripEndInput">
+              回程日 <span class="required-mark">必填</span>
+            </label>
+            <input type="date" id="tripEndInput" class="form-input" required>
+          </div>
+        </div>
+
+        <div class="form-field">
+          <label class="form-label" for="tripDestinationInput">目的地</label>
+          <input
+            type="text"
+            id="tripDestinationInput"
+            class="form-input"
+            placeholder="例如：日本神奈川・鎌倉"
+            maxlength="80"
+          >
+        </div>
+
+        <div class="form-field">
+          <label class="form-label" for="tripNoteInput">簡短備註</label>
+          <textarea
+            id="tripNoteInput"
+            class="form-input form-textarea"
+            rows="3"
+            placeholder="例如：搭江之電看海、找幾間老屋咖啡"
+            maxlength="240"
+          ></textarea>
+        </div>
+
+        <p class="form-error" id="tripFormError" role="alert" hidden></p>
+
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" id="cancelTripBtn">取消</button>
+          <button type="submit" class="btn btn-primary" id="saveTripBtn">儲存旅程</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       彈出視窗：新增／編輯單筆行程
+       ========================================================= -->
+  <div class="modal-backdrop" id="itemModalBackdrop" hidden>
+    <div
+      class="modal-sheet"
+      id="itemModal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="itemModalTitle"
+    >
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div class="modal-header">
+        <h2 class="modal-title" id="itemModalTitle">新增行程</h2>
+        <button
+          type="button"
+          class="btn-close"
+          id="closeItemModalBtn"
+          aria-label="關閉視窗"
+        >✕</button>
+      </div>
+
+      <form id="itemForm" class="trip-form" novalidate>
+        <div class="form-field">
+          <label class="form-label" for="itemTargetSelect">安排在哪一天</label>
+          <select id="itemTargetSelect" class="form-input"></select>
+        </div>
+
+        <div class="form-field">
+          <div class="label-with-action">
+            <label class="form-label" for="itemTimeInput">時間（非必填）</label>
+            <button type="button" class="btn-clear-time" id="clearItemTimeBtn" hidden>
+              清除時間
+            </button>
+          </div>
+          <input
+            type="text"
+            id="itemTimeInput"
+            class="form-input"
+            placeholder="例如：12:55 或 09:30（可留空）"
+            maxlength="20"
+            autocomplete="off"
+          >
+        </div>
+
+        <div class="form-field">
+          <label class="form-label" for="itemLocationInput">
+            地點 <span class="required-mark">必填</span>
+          </label>
+          <input
+            type="text"
+            id="itemLocationInput"
+            class="form-input"
+            placeholder="例如：長谷寺、七里濱海岸"
+            maxlength="100"
+            required
+          >
+        </div>
+
+        <div class="form-field">
+          <label class="form-label" for="itemNoteInput">備註（交通、預約編號、注意事項）</label>
+          <textarea
+            id="itemNoteInput"
+            class="form-input form-textarea"
+            rows="3"
+            placeholder="例如：搭江之電至長谷站步行 5 分鐘"
+            maxlength="300"
+          ></textarea>
+        </div>
+
+        <p class="form-error" id="itemFormError" role="alert" hidden></p>
+
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" id="cancelItemBtn">取消</button>
+          <button type="submit" class="btn btn-primary" id="saveItemBtn">儲存行程</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       彈出視窗：移動行程到其他天或待排區
+       ========================================================= -->
+  <div class="modal-backdrop" id="moveModalBackdrop" hidden>
+    <div
+      class="modal-sheet"
+      id="moveModal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="moveModalTitle"
+    >
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div class="modal-header">
+        <h2 class="modal-title" id="moveModalTitle">移動這筆行程</h2>
+        <button
+          type="button"
+          class="btn-close"
+          id="closeMoveModalBtn"
+          aria-label="關閉視窗"
+        >✕</button>
+      </div>
+      <p class="move-item-preview" id="moveItemPreview"></p>
+      <div class="move-target-list" id="moveTargetList"></div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       彈出視窗：新增／編輯採買品項
+       ========================================================= -->
+  <div class="modal-backdrop" id="shoppingModalBackdrop" hidden>
+    <div
+      class="modal-sheet"
+      id="shoppingModal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="shoppingModalTitle"
+    >
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div class="modal-header">
+        <h2 class="modal-title" id="shoppingModalTitle">新增採買品項</h2>
+        <button
+          type="button"
+          class="btn-close"
+          id="closeShoppingModalBtn"
+          aria-label="關閉視窗"
+        >✕</button>
+      </div>
+
+      <form id="shoppingForm" class="trip-form" novalidate>
+        <div class="form-field">
+          <label class="form-label" for="shoppingNameInput">
+            品項名稱 <span class="required-mark">必填</span>
+          </label>
+          <input
+            type="text"
+            id="shoppingNameInput"
+            class="form-input"
+            placeholder="例如：鎌倉豐島屋鴿子餅乾"
+            maxlength="80"
+            required
+          >
+        </div>
+
+        <div class="form-field">
+          <label class="form-label" for="shoppingStoreInput">哪裡買（店家／地點備註）</label>
+          <input
+            type="text"
+            id="shoppingStoreInput"
+            class="form-input"
+            placeholder="例如：鎌倉本店或大船站伴手禮區"
+            maxlength="100"
+          >
+        </div>
+
+        <div class="form-field">
+          <label class="form-label" for="shoppingBudgetInput">預估金額（非必填）</label>
+          <div class="budget-input-row">
+            <select id="shoppingCurrencySelect" class="form-input currency-select" aria-label="幣別">
+              <option value="JPY">JPY 日圓</option>
+              <option value="TWD">TWD 台幣</option>
+              <option value="USD">USD 美金</option>
+              <option value="KRW">KRW 韓元</option>
+              <option value="EUR">EUR 歐元</option>
+              <option value="HKD">HKD 港幣</option>
+              <option value="THB">THB 泰銖</option>
+              <option value="GBP">GBP 英鎊</option>
+            </select>
+            <input
+              type="number"
+              id="shoppingBudgetInput"
+              class="form-input"
+              inputmode="decimal"
+              min="0"
+              step="any"
+              placeholder="預估金額數字"
+            >
+          </div>
+        </div>
+
+        <div class="form-field bought-status-box">
+          <label class="bought-checkbox-label" for="shoppingBoughtCheckbox">
+            <input type="checkbox" id="shoppingBoughtCheckbox" class="bought-checkbox-input">
+            <span>已購買（可填寫實際結帳金額）</span>
+          </label>
+
+          <div class="actual-amount-wrap" id="shoppingActualGroup" hidden>
+            <label class="form-label" for="shoppingActualInput">實際花費（非必填，留空則沿用預估金額）</label>
+            <div class="actual-input-row">
+              <span class="actual-currency-tag" id="shoppingActualCurrencyTag">JPY</span>
+              <input
+                type="number"
+                id="shoppingActualInput"
+                class="form-input"
+                inputmode="decimal"
+                min="0"
+                step="any"
+                placeholder="輸入實際花費金額"
+              >
+            </div>
+          </div>
+        </div>
+
+        <div class="form-field">
+          <span class="form-label">商品照片（可從相簿挑選或現場拍照）</span>
+          <input
+            type="file"
+            id="shoppingPhotoInput"
+            accept="image/*"
+            hidden
+          >
+          <div class="photo-picker-row">
+            <button type="button" class="btn btn-secondary btn-photo-pick" id="pickShoppingPhotoBtn">
+              選擇照片或拍照
+            </button>
+            <button type="button" class="btn-remove-photo" id="removeShoppingPhotoBtn" hidden>
+              移除照片
+            </button>
+          </div>
+          <p class="photo-status-text" id="shoppingPhotoStatus" hidden></p>
+          <div class="photo-preview-box" id="shoppingPhotoPreviewBox" hidden>
+            <img id="shoppingPhotoPreviewImg" class="photo-preview-img" alt="採買商品預覽照片">
+          </div>
+        </div>
+
+        <p class="form-error" id="shoppingFormError" role="alert" hidden></p>
+
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" id="cancelShoppingBtn">取消</button>
+          <button type="submit" class="btn btn-primary" id="saveShoppingBtn">儲存品項</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       彈出視窗：採買照片放大檢視
+       ========================================================= -->
+  <div class="modal-backdrop modal-backdrop-center" id="photoViewerBackdrop" hidden>
+    <div class="photo-viewer-dialog" role="dialog" aria-modal="true" aria-label="照片放大檢視">
+      <button
+        type="button"
+        class="btn-close photo-viewer-close"
+        id="closePhotoViewerBtn"
+        aria-label="關閉照片檢視"
+      >✕</button>
+      <img id="photoViewerImg" class="photo-viewer-img" alt="商品放大照片">
+      <p id="photoViewerCaption" class="photo-viewer-caption"></p>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       彈出視窗：新增／編輯準備物品
+       ========================================================= -->
+  <div class="modal-backdrop" id="packingModalBackdrop" hidden>
+    <div
+      class="modal-sheet"
+      id="packingModal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="packingModalTitle"
+    >
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div class="modal-header">
+        <h2 class="modal-title" id="packingModalTitle">新增準備物品</h2>
+        <button
+          type="button"
+          class="btn-close"
+          id="closePackingModalBtn"
+          aria-label="關閉視窗"
+        >✕</button>
+      </div>
+
+      <form id="packingForm" class="trip-form" novalidate>
+        <div class="form-field">
+          <label class="form-label" for="packingNameInput">
+            物品名稱 <span class="required-mark">必填</span>
+          </label>
+          <input
+            type="text"
+            id="packingNameInput"
+            class="form-input"
+            placeholder="例如：護照、萬用轉接頭、常備藥"
+            maxlength="80"
+            required
+          >
+        </div>
+
+        <p class="form-error" id="packingFormError" role="alert" hidden></p>
+
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" id="cancelPackingBtn">取消</button>
+          <button type="submit" class="btn btn-primary" id="savePackingBtn">儲存物品</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       彈出視窗：離線備份與還原（雙軌備份）
+       ========================================================= -->
+  <div class="modal-backdrop" id="backupModalBackdrop" hidden>
+    <div
+      class="modal-sheet"
+      id="backupModal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="backupModalTitle"
+    >
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div class="modal-header">
+        <h2 class="modal-title" id="backupModalTitle">離線備份與還原</h2>
+        <button
+          type="button"
+          class="btn-close"
+          id="closeBackupModalBtn"
+          aria-label="關閉視窗"
+        >✕</button>
+      </div>
+
+      <p class="backup-stats-banner" id="backupCurrentStats"></p>
+
+      <input
+        type="file"
+        id="backupFileInput"
+        accept=".json,application/json"
+        hidden
+      >
+
+      <div class="backup-section-list">
+        <section class="backup-panel">
+          <h3 class="backup-panel-title">全部旅程備份（換機／定期保存）</h3>
+          <p class="backup-panel-desc">
+            將目前手機裡的所有旅程、行程、準備物品與採買清單（含商品照片）打包成一個備份檔案。
+          </p>
+          <div class="backup-btn-stack">
+            <button type="button" class="btn btn-primary" id="exportAllBackupBtn">
+              一鍵匯出全部旅程
+            </button>
+            <button type="button" class="btn btn-secondary" id="importAllBackupBtn">
+              從全部備份檔還原
+            </button>
+          </div>
+        </section>
+
+        <section class="backup-panel">
+          <h3 class="backup-panel-title">單一旅程匯入</h3>
+          <p class="backup-panel-desc">
+            若只要單獨備份某一趟旅程，請直接在首頁該旅程卡片下方按「匯出」；收到單趟備份檔時可從這裡匯入。
+          </p>
+          <div class="backup-btn-stack">
+            <button type="button" class="btn btn-secondary" id="importSingleBackupBtn">
+              匯入單一旅程備份檔
+            </button>
+          </div>
+        </section>
+      </div>
+
+      <div class="backup-feedback" id="backupModalFeedback" role="status" hidden></div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       彈出視窗：全部備份還原方式選擇
+       ========================================================= -->
+  <div class="modal-backdrop" id="restoreChoiceModalBackdrop" hidden>
+    <div
+      class="modal-sheet"
+      id="restoreChoiceModal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="restoreChoiceTitle"
+    >
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div class="modal-header">
+        <h2 class="modal-title" id="restoreChoiceTitle">選擇還原方式</h2>
+        <button
+          type="button"
+          class="btn-close"
+          id="closeRestoreChoiceBtn"
+          aria-label="關閉視窗"
+        >✕</button>
+      </div>
+
+      <p class="restore-summary-box" id="restoreChoiceSummary"></p>
+      <p class="restore-choice-note">
+        目前裝置內已經有旅程資料，請問要如何匯入這份備份檔？
+      </p>
+
+      <div class="backup-btn-stack">
+        <button type="button" class="btn btn-primary" id="restoreMergeBtn">
+          保留現有旅程，補入缺少的旅程（安全）
+        </button>
+        <button type="button" class="btn btn-secondary btn-restore-replace" id="restoreReplaceBtn">
+          用這份備份完整取代目前全部旅程
+        </button>
+        <button type="button" class="btn btn-secondary" id="cancelRestoreChoiceBtn">
+          先不要，取消匯入
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       彈出視窗：匯出行程給同行友人閱讀
+       ========================================================= -->
+  <div class="modal-backdrop" id="shareItineraryModalBackdrop" hidden>
+    <div
+      class="modal-sheet"
+      id="shareItineraryModal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="shareItineraryTitle"
+    >
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div class="modal-header">
+        <h2 class="modal-title" id="shareItineraryTitle">匯出行程給旅伴</h2>
+        <button
+          type="button"
+          class="btn-close"
+          id="closeShareItineraryBtn"
+          aria-label="關閉視窗"
+        >✕</button>
+      </div>
+
+      <p class="share-trip-preview" id="shareItineraryTripInfo"></p>
+      <p class="share-privacy-note">
+        這份檔案只會包含旅程日期與「行程」內容（時間、地點、備註），不會附上您的採買金額與準備物品清單。
+      </p>
+
+      <div class="share-format-list">
+        <button type="button" class="share-format-btn" id="exportShareHtmlBtn">
+          <span class="share-format-title">排版行程單（.html）</span>
+          <span class="share-format-desc">
+            手機點開就像一張乾淨的紙本行程表，無網路也能閱讀，也可另存為 PDF。
+          </span>
+        </button>
+
+        <button type="button" class="share-format-btn" id="exportShareTxtBtn">
+          <span class="share-format-title">純文字行程檔案（.txt）</span>
+          <span class="share-format-desc">
+            傳到 LINE、訊息或任何聊天軟體裡，點開就能直接看文字內容。
+          </span>
+        </button>
+      </div>
+
+      <div class="backup-feedback" id="shareItineraryFeedback" role="status" hidden></div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       彈出視窗：挑選「御朱印 × 郵票」桌面圖示與 iPhone 安裝說明
+       ========================================================= -->
+  <div class="modal-backdrop" id="iconGuideModalBackdrop" hidden>
+    <div
+      class="modal-sheet"
+      id="iconGuideModal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="iconGuideTitle"
+    >
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div class="modal-header">
+        <h2 class="modal-title" id="iconGuideTitle">桌面圖示與 iPhone 安裝</h2>
+        <button
+          type="button"
+          class="btn-close"
+          id="closeIconGuideBtn"
+          aria-label="關閉視窗"
+        >✕</button>
+      </div>
+
+      <section class="icon-picker-section">
+        <h3 class="backup-panel-title">挑選「御朱印 × 郵票」桌面圖示</h3>
+        <p class="backup-panel-desc">
+          點選喜歡的款式即可預覽與套用；若選定想永久預設的款式，也可以直接告訴我換成哪一款。
+        </p>
+
+        <div class="icon-grid" id="iconOptionGrid">
+          <button type="button" class="icon-option-card is-selected" data-icon-id="icon-a">
+            <img src="icons/icon-a-180.png" alt="款式 A：鎌倉鳥居海景印" class="icon-option-img">
+            <span class="icon-option-name">款式 A｜鳥居海景</span>
+            <span class="icon-option-desc">神社鳥居 × 鎌倉浪花</span>
+            <span class="icon-selected-tag">目前套用</span>
+          </button>
+
+          <button type="button" class="icon-option-card" data-icon-id="icon-b">
+            <img src="icons/icon-b-180.png" alt="款式 B：江之電海風郵票" class="icon-option-img">
+            <span class="icon-option-name">款式 B｜海風電車</span>
+            <span class="icon-option-desc">小電車 × 朱紅郵戳</span>
+            <span class="icon-selected-tag">目前套用</span>
+          </button>
+
+          <button type="button" class="icon-option-card" data-icon-id="icon-c">
+            <img src="icons/icon-c-180.png" alt="款式 C：千鳥旭日印章" class="icon-option-img">
+            <span class="icon-option-name">款式 C｜千鳥旭日</span>
+            <span class="icon-option-desc">雙千鳥 × 方形旅印</span>
+            <span class="icon-selected-tag">目前套用</span>
+          </button>
+
+          <button type="button" class="icon-option-card" data-icon-id="icon-d">
+            <img src="icons/icon-d-180.png" alt="款式 D：神社梅花御朱印" class="icon-option-img">
+            <span class="icon-option-name">款式 D｜梅花朱印</span>
+            <span class="icon-option-desc">和式梅花 × 雙紅框</span>
+            <span class="icon-selected-tag">目前套用</span>
+          </button>
+        </div>
+
+        <p class="backup-feedback is-success" id="iconChoiceStatus" role="status"></p>
+      </section>
+
+      <section class="install-guide-section">
+        <h3 class="backup-panel-title">iPhone 加入主畫面步驟（離線全螢幕）</h3>
+        <ol class="install-steps-list">
+          <li>在 iPhone 上使用 <strong>Safari</strong> 瀏覽器打開 Next Travel 網頁網址。</li>
+          <li>點擊畫面工具列上的「<strong>分享</strong>」按鈕（方框中有向上箭頭的圖示）。</li>
+          <li>往下滑找到並點選「<strong>加入主畫面</strong>」。</li>
+          <li>確認名稱顯示為 <strong>Next Travel</strong>，點右上角「<strong>新增</strong>」即可放到手機桌面，無網路也能全螢幕開啟使用。</li>
+        </ol>
+        <p class="install-guide-note">
+          提醒：手機與電腦的資料是分開保存的，若從電腦整理好行程要帶到手機看，記得先用「備份／還原」匯出檔案再匯入手機喔。
+        </p>
+      </section>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       防誤觸確認視窗（共用於刪除旅程 / 刪除行程 / 刪除天數 / 覆蓋還原）
+       ========================================================= -->
+  <div class="modal-backdrop modal-backdrop-center" id="confirmModalBackdrop" hidden>
+    <div
+      class="confirm-dialog"
+      id="confirmModal"
+      role="alertdialog"
+      aria-modal="true"
+      aria-labelledby="confirmModalTitle"
+      aria-describedby="confirmModalDesc"
+    >
+      <div class="confirm-badge" id="confirmModalBadge" aria-hidden="true">確認提醒</div>
+      <h2 class="confirm-title" id="confirmModalTitle"></h2>
+      <p class="confirm-desc" id="confirmModalDesc"></p>
+      <div class="confirm-actions">
+        <button type="button" class="btn btn-secondary" id="cancelConfirmBtn">先不要</button>
+        <button type="button" class="btn btn-danger" id="acceptConfirmBtn">確定</button>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

@@ -1,0 +1,2166 @@
+/* =========================================================
+   Next Travel — 日式極簡 × 鎌倉棉麻藍染 × 紙質感
+   ========================================================= */
+
+:root {
+  /* 棉麻和紙基底與層次 */
+  --bg-paper: #F5F1E8;
+  --bg-paper-deep: #ECE6D9;
+  --bg-card: #FCF9F3;
+  --bg-card-ended: #F1ECE2;
+
+  /* 墨色文字 */
+  --ink-primary: #232931;
+  --ink-secondary: #586068;
+  --ink-muted: #848882;
+
+  /* 細線與紙邊 */
+  --line-soft: #E2DACB;
+  --line-strong: #CFC5B2;
+
+  /* 鎌倉藍染（Aizome Indigo） */
+  --indigo: #274463;
+  --indigo-hover: #1E354E;
+  --indigo-tint: #E7EEF4;
+  --indigo-border: #B9C8D8;
+
+  /* 進行中（柔和松葉青灰） */
+  --ongoing-bg: #E5EFEA;
+  --ongoing-ink: #29523F;
+  --ongoing-border: #B4CEBF;
+
+  /* 朱印點綴（僅用於必填標示與刪除提醒） */
+  --vermilion: #A64037;
+  --vermilion-hover: #8C332B;
+  --vermilion-tint: #F7EAE8;
+
+  /* 圓角與陰影 */
+  --radius-card: 14px;
+  --radius-btn: 10px;
+  --radius-pill: 999px;
+  --shadow-card: 0 2px 10px rgba(42, 36, 26, 0.045);
+  --shadow-sheet: 0 -6px 28px rgba(30, 32, 36, 0.14);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  background-color: var(--bg-paper);
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  min-height: 100dvh;
+  background-color: var(--bg-paper);
+  color: var(--ink-primary);
+  font-family:
+    "Hiragino Sans",
+    "PingFang TC",
+    "Noto Sans TC",
+    "Microsoft JhengHei",
+    -apple-system,
+    BlinkMacSystemFont,
+    sans-serif;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+/* 細緻離線紙張纖維紋理 */
+.paper-grain {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.032;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180' viewBox='0 0 180 180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+}
+
+/* 低調友禪／和紙背景小貼紙 */
+.bg-stickers {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  overflow: hidden;
+}
+
+.washi-sticker {
+  position: absolute;
+  opacity: 0.14;
+  filter: drop-shadow(0 2px 4px rgba(42, 36, 26, 0.06));
+}
+
+.sticker-ume {
+  width: 82px;
+  top: 76px;
+  right: -12px;
+  transform: rotate(10deg);
+}
+
+.sticker-chidori {
+  width: 88px;
+  top: 230px;
+  left: -16px;
+  transform: rotate(-8deg);
+}
+
+.sticker-shippo {
+  width: 78px;
+  top: 48%;
+  right: -14px;
+  transform: rotate(-7deg);
+}
+
+.sticker-asanoha {
+  width: 80px;
+  bottom: 145px;
+  left: -14px;
+  transform: rotate(9deg);
+}
+
+.sticker-ginkgo {
+  width: 86px;
+  bottom: 92px;
+  right: -10px;
+  transform: rotate(-11deg);
+}
+
+@media (min-width: 760px) {
+  .washi-sticker {
+    opacity: 0.24;
+  }
+
+  .sticker-ume {
+    width: 96px;
+    top: 86px;
+    right: max(20px, calc(50% - 430px));
+  }
+
+  .sticker-chidori {
+    width: 102px;
+    top: 210px;
+    left: max(20px, calc(50% - 440px));
+  }
+
+  .sticker-shippo {
+    width: 90px;
+    top: 50%;
+    right: max(22px, calc(50% - 425px));
+  }
+
+  .sticker-asanoha {
+    width: 92px;
+    bottom: 150px;
+    left: max(22px, calc(50% - 430px));
+  }
+
+  .sticker-ginkgo {
+    width: 98px;
+    bottom: 84px;
+    right: max(24px, calc(50% - 420px));
+  }
+}
+
+.app-shell {
+  position: relative;
+  z-index: 1;
+  max-width: 640px;
+  margin: 0 auto;
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+}
+
+/* =========================================================
+   頁首區（第一層 & 第二層）
+   ========================================================= */
+.app-header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background-color: rgba(245, 241, 232, 0.94);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  padding-top: calc(14px + env(safe-area-inset-top));
+}
+
+.header-inner {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 4px 20px 14px;
+}
+
+.brand-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.brand-kicker {
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  color: var(--indigo);
+  font-weight: 500;
+}
+
+.brand-title {
+  margin: 0;
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1.2;
+  color: var(--ink-primary);
+}
+
+.header-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+}
+
+.header-btn-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.header-meta {
+  font-size: 13px;
+  color: var(--ink-secondary);
+  font-variant-numeric: tabular-nums;
+  padding-bottom: 0;
+}
+
+.header-backup-btn {
+  appearance: none;
+  background-color: var(--bg-card);
+  border: 1px solid var(--indigo-border);
+  border-radius: 8px;
+  padding: 5px 11px;
+  min-height: 34px;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--indigo);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.14s ease, border-color 0.14s ease;
+}
+
+.header-backup-btn:hover {
+  background-color: var(--indigo-tint);
+}
+
+.header-backup-btn:active {
+  transform: translateY(1px);
+}
+
+.header-rule {
+  height: 1px;
+  margin: 0 20px;
+  background-color: var(--line-soft);
+}
+
+/* 第二層頂部返回與分頁 */
+.detail-header {
+  padding-bottom: 0;
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.detail-nav-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 2px 20px 8px;
+}
+
+.back-btn {
+  appearance: none;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  padding: 6px 10px 6px 4px;
+  min-height: 36px;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--indigo);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.back-btn:hover {
+  background-color: var(--indigo-tint);
+}
+
+.detail-title-block {
+  padding: 0 20px 10px;
+}
+
+.detail-trip-title {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--ink-primary);
+  word-break: break-word;
+}
+
+.detail-trip-dates {
+  margin: 3px 0 0;
+  font-size: 13px;
+  color: var(--ink-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.detail-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  padding: 0 16px;
+  gap: 4px;
+}
+
+.detail-tab {
+  appearance: none;
+  background: transparent;
+  border: none;
+  border-bottom: 2.5px solid transparent;
+  padding: 10px 6px 11px;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink-muted);
+  cursor: pointer;
+  transition: color 0.14s ease, border-color 0.14s ease;
+}
+
+.detail-tab:hover {
+  color: var(--ink-primary);
+}
+
+.detail-tab.is-active {
+  color: var(--indigo);
+  border-bottom-color: var(--indigo);
+}
+
+/* =========================================================
+   主要內容區
+   ========================================================= */
+.main-content {
+  flex: 1;
+  padding: 20px 20px calc(108px + env(safe-area-inset-bottom));
+}
+
+.storage-notice {
+  margin-bottom: 16px;
+  padding: 12px 14px;
+  background-color: var(--vermilion-tint);
+  border: 1px solid #E3BEBA;
+  border-radius: var(--radius-btn);
+  color: var(--vermilion);
+  font-size: 14px;
+}
+
+.info-notice {
+  margin-bottom: 16px;
+  padding: 11px 14px;
+  background-color: var(--indigo-tint);
+  border: 1px solid var(--indigo-border);
+  border-radius: var(--radius-btn);
+  color: var(--indigo);
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+
+.trip-section + .trip-section {
+  margin-top: 30px;
+}
+
+.section-heading-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+  padding: 0 2px;
+}
+
+.section-heading {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: var(--ink-secondary);
+}
+
+.section-count {
+  font-size: 12px;
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.trip-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* =========================================================
+   第一層：旅程卡片（可整張點擊進入，保留編輯與刪除按鈕）
+   ========================================================= */
+.trip-card {
+  position: relative;
+  background-color: var(--bg-card);
+  border: 1px solid var(--line-soft);
+  border-left: 4px solid var(--indigo);
+  border-radius: var(--radius-card);
+  padding: 16px 16px 14px;
+  box-shadow: var(--shadow-card);
+  cursor: pointer;
+  transition: transform 0.14s ease, border-color 0.14s ease, background-color 0.14s ease;
+}
+
+.trip-card:hover {
+  border-color: var(--line-strong);
+}
+
+.trip-card:active {
+  transform: translateY(1px);
+}
+
+.trip-card-ongoing {
+  border-left-color: var(--ongoing-ink);
+}
+
+.trip-card-ended {
+  background-color: var(--bg-card-ended);
+  border-color: var(--line-soft);
+  border-left-color: var(--line-strong);
+  box-shadow: none;
+}
+
+.trip-card-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.trip-card-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.38;
+  color: var(--ink-primary);
+  word-break: break-word;
+}
+
+.trip-card-ended .trip-card-title {
+  color: var(--ink-secondary);
+}
+
+/* 狀態小標籤 */
+.status-badge {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.status-upcoming {
+  background-color: var(--indigo-tint);
+  color: var(--indigo);
+  border: 1px solid var(--indigo-border);
+}
+
+.status-ongoing {
+  background-color: var(--ongoing-bg);
+  color: var(--ongoing-ink);
+  border: 1px solid var(--ongoing-border);
+}
+
+.status-ended {
+  background-color: var(--bg-paper-deep);
+  color: var(--ink-muted);
+  border: 1px solid var(--line-soft);
+}
+
+.trip-card-dates {
+  margin: 8px 0 0;
+  font-size: 14px;
+  color: var(--ink-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.trip-card-meta {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--line-soft);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.trip-meta-line {
+  margin: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 14px;
+  color: var(--ink-secondary);
+  word-break: break-word;
+}
+
+.trip-meta-label {
+  flex-shrink: 0;
+  font-size: 12px;
+  color: var(--ink-muted);
+  min-width: 40px;
+}
+
+.trip-meta-value {
+  color: var(--ink-primary);
+}
+
+.trip-card-ended .trip-meta-value {
+  color: var(--ink-secondary);
+}
+
+.trip-card-actions {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line-soft);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.trip-enter-hint {
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+
+.trip-action-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-left: auto;
+}
+
+.card-action-btn {
+  appearance: none;
+  background: transparent;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  padding: 6px 13px;
+  min-height: 36px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--indigo);
+  cursor: pointer;
+  transition: background-color 0.14s ease, border-color 0.14s ease;
+}
+
+.card-action-btn:hover {
+  background-color: var(--indigo-tint);
+  border-color: var(--indigo-border);
+}
+
+.card-action-btn:active {
+  transform: translateY(1px);
+}
+
+.card-action-btn-delete {
+  color: var(--vermilion);
+  border-color: #DEC8C5;
+}
+
+.card-action-btn-delete:hover {
+  background-color: var(--vermilion-tint);
+  border-color: #D2A9A4;
+}
+
+/* =========================================================
+   第二層：行程分頁（待排區 & 每日天數）
+   ========================================================= */
+.itinerary-block {
+  background-color: var(--bg-card);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius-card);
+  padding: 15px 14px 14px;
+  box-shadow: var(--shadow-card);
+}
+
+.unscheduled-block {
+  background-color: #F8F4EC;
+  border: 1px dashed var(--line-strong);
+  box-shadow: none;
+  margin-bottom: 22px;
+}
+
+.days-container {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.block-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.block-title-group {
+  min-width: 0;
+}
+
+.block-title-line {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.block-title {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--ink-primary);
+}
+
+.day-label-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 7px;
+  background-color: var(--indigo);
+  color: #FAF8F4;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+.day-date-text {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.block-subbadge {
+  font-size: 12px;
+  color: var(--ink-secondary);
+  background-color: var(--bg-paper-deep);
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+}
+
+.block-hint {
+  margin: 5px 0 0;
+  font-size: 13px;
+  color: var(--ink-secondary);
+  line-height: 1.5;
+}
+
+.block-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.btn-inline-add {
+  appearance: none;
+  background-color: var(--indigo-tint);
+  border: 1px solid var(--indigo-border);
+  border-radius: 8px;
+  padding: 6px 11px;
+  min-height: 36px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--indigo);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.btn-inline-add:hover {
+  background-color: #DCE7F0;
+}
+
+.btn-inline-delete-day {
+  appearance: none;
+  background: transparent;
+  border: 1px solid #DEC8C5;
+  border-radius: 8px;
+  padding: 6px 9px;
+  min-height: 36px;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--vermilion);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.btn-inline-delete-day:hover {
+  background-color: var(--vermilion-tint);
+}
+
+.btn-inline-delete-day:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+/* 行程列表與拖放區域 */
+.itinerary-list {
+  list-style: none;
+  margin: 0;
+  padding: 4px 0 2px;
+  min-height: 44px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  border-radius: 10px;
+  transition: background-color 0.15s ease;
+}
+
+.drop-zone.is-drop-target,
+.itinerary-list.is-drop-target {
+  background-color: rgba(39, 68, 99, 0.06);
+  outline: 1.5px dashed var(--indigo-border);
+  outline-offset: 2px;
+}
+
+.itinerary-empty-slot {
+  padding: 14px 12px;
+  border: 1px dashed var(--line-soft);
+  border-radius: 10px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--ink-muted);
+}
+
+/* 單筆行程卡片 */
+.itinerary-item {
+  position: relative;
+  background-color: #FFFFFF;
+  border: 1px solid var(--line-soft);
+  border-radius: 11px;
+  padding: 11px 12px;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.is-drag-source {
+  opacity: 0.35;
+  border-style: dashed !important;
+  border-color: var(--indigo) !important;
+}
+
+.drag-handle {
+  appearance: none;
+  flex-shrink: 0;
+  width: 30px;
+  height: 36px;
+  margin: -2px 0 -2px -4px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--ink-muted);
+  border-radius: 7px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: grab;
+  touch-action: none; /* 只在拖曳把手上停用瀏覽器捲動，卡片其餘區域仍可正常上下滑動 */
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.drag-handle:hover {
+  background-color: var(--bg-paper);
+  color: var(--indigo);
+}
+
+.drag-handle:active {
+  cursor: grabbing;
+}
+
+.drag-dots {
+  font-size: 16px;
+  line-height: 1;
+  letter-spacing: -1px;
+}
+
+.itinerary-item-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.itinerary-item-top {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.item-time-tag {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background-color: var(--indigo-tint);
+  color: var(--indigo);
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.item-time-unset {
+  background-color: var(--bg-paper);
+  color: var(--ink-muted);
+  font-weight: 500;
+}
+
+.item-location-text {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--ink-primary);
+  word-break: break-word;
+}
+
+.item-note-text {
+  margin: 6px 0 0;
+  font-size: 13.5px;
+  color: var(--ink-secondary);
+  line-height: 1.55;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.itinerary-item-actions {
+  margin-top: 9px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--line-soft);
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.item-mini-btn {
+  appearance: none;
+  background: transparent;
+  border: 1px solid var(--line-soft);
+  border-radius: 7px;
+  padding: 4px 10px;
+  min-height: 32px;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--indigo);
+  cursor: pointer;
+}
+
+.item-mini-btn:hover {
+  background-color: var(--indigo-tint);
+  border-color: var(--indigo-border);
+}
+
+.item-mini-btn-delete {
+  color: var(--vermilion);
+  border-color: #E4D0CD;
+}
+
+.item-mini-btn-delete:hover {
+  background-color: var(--vermilion-tint);
+}
+
+/* 拖曳時的懸浮影子與插入指示線 */
+.drag-ghost {
+  position: fixed;
+  z-index: 90;
+  pointer-events: none;
+  box-shadow: 0 10px 26px rgba(30, 36, 44, 0.22);
+  border: 1.5px solid var(--indigo);
+  background-color: #FFFFFF;
+  transform: scale(1.015);
+  opacity: 0.96;
+}
+
+.drop-indicator {
+  height: 3px;
+  border-radius: 999px;
+  background-color: var(--indigo);
+  margin: 2px 4px;
+  pointer-events: none;
+}
+
+.add-day-wrap {
+  margin-top: 18px;
+}
+
+.btn-add-day {
+  width: 100%;
+  border-style: dashed;
+}
+
+/* =========================================================
+   空白狀態 & 分頁預告卡
+   ========================================================= */
+.empty-state {
+  padding: 28px 0 12px;
+}
+
+.empty-card,
+.phase-placeholder-card {
+  background-color: var(--bg-card);
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius-card);
+  padding: 36px 24px 32px;
+  text-align: center;
+}
+
+.empty-stamp,
+.placeholder-stamp {
+  width: 52px;
+  height: 52px;
+  margin: 0 auto 16px;
+  border: 1.5px solid var(--indigo);
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--indigo);
+  background-color: var(--indigo-tint);
+}
+
+.empty-title,
+.placeholder-title {
+  margin: 0 0 8px;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--ink-primary);
+}
+
+.empty-desc,
+.placeholder-desc {
+  margin: 0 0 22px;
+  font-size: 14px;
+  color: var(--ink-secondary);
+  line-height: 1.7;
+}
+
+.placeholder-desc {
+  margin-bottom: 0;
+}
+
+.empty-action-btn {
+  min-width: 180px;
+}
+
+/* =========================================================
+   通用按鈕與底部拇指區操作列
+   ========================================================= */
+.btn {
+  appearance: none;
+  border: 1px solid transparent;
+  border-radius: var(--radius-btn);
+  min-height: 46px;
+  padding: 10px 18px;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  transition: background-color 0.14s ease, border-color 0.14s ease, transform 0.1s ease;
+}
+
+.btn:active {
+  transform: translateY(1px);
+}
+
+.btn-primary {
+  background-color: var(--indigo);
+  color: #FAF8F4;
+}
+
+.btn-primary:hover {
+  background-color: var(--indigo-hover);
+}
+
+.btn-secondary {
+  background-color: var(--bg-paper);
+  border-color: var(--line-strong);
+  color: var(--ink-primary);
+}
+
+.btn-secondary:hover {
+  background-color: var(--bg-paper-deep);
+}
+
+.btn-danger {
+  background-color: var(--vermilion);
+  color: #FAF8F4;
+}
+
+.btn-danger:hover {
+  background-color: var(--vermilion-hover);
+}
+
+.bottom-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 20;
+  background: linear-gradient(
+    to top,
+    rgba(245, 241, 232, 0.98) 68%,
+    rgba(245, 241, 232, 0)
+  );
+  padding: 14px 20px calc(16px + env(safe-area-inset-bottom));
+  pointer-events: none;
+}
+
+.bottom-bar-inner {
+  max-width: 600px;
+  margin: 0 auto;
+  pointer-events: auto;
+}
+
+.btn-add-trip {
+  width: 100%;
+  min-height: 50px;
+  border-radius: 12px;
+  box-shadow: 0 4px 14px rgba(39, 68, 99, 0.18);
+}
+
+.btn-plus {
+  font-size: 17px;
+  line-height: 1;
+}
+
+/* =========================================================
+   表單與彈出視窗
+   ========================================================= */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background-color: rgba(31, 36, 42, 0.42);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 0;
+}
+
+.modal-backdrop-center {
+  align-items: center;
+  padding: 20px;
+}
+
+.modal-sheet {
+  width: 100%;
+  max-width: 560px;
+  max-height: 92dvh;
+  overflow-y: auto;
+  background-color: var(--bg-card);
+  border-top: 1px solid var(--line-soft);
+  border-radius: 18px 18px 0 0;
+  padding: 10px 20px calc(22px + env(safe-area-inset-bottom));
+  box-shadow: var(--shadow-sheet);
+}
+
+.sheet-handle {
+  width: 38px;
+  height: 4px;
+  border-radius: 999px;
+  background-color: var(--line-strong);
+  margin: 0 auto 12px;
+}
+
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+
+.modal-title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--ink-primary);
+}
+
+.btn-close {
+  appearance: none;
+  background: transparent;
+  border: 1px solid var(--line-soft);
+  border-radius: 999px;
+  width: 36px;
+  height: 36px;
+  font-size: 15px;
+  color: var(--ink-secondary);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.btn-close:hover {
+  background-color: var(--bg-paper);
+}
+
+.trip-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.form-row-dates {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.label-with-action {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.btn-clear-time {
+  appearance: none;
+  background: transparent;
+  border: none;
+  padding: 2px 4px;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--indigo);
+  cursor: pointer;
+}
+
+.form-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-secondary);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.required-mark {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--vermilion);
+}
+
+.form-input {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  background-color: #FFFFFF;
+  color: var(--ink-primary);
+  font-family: inherit;
+  font-size: 16px;
+  line-height: 1.45;
+  transition: border-color 0.14s ease;
+}
+
+.form-input:focus {
+  outline: none;
+  border-color: var(--indigo);
+  box-shadow: 0 0 0 2px rgba(39, 68, 99, 0.12);
+}
+
+.form-textarea {
+  resize: vertical;
+  min-height: 82px;
+}
+
+.form-error {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background-color: var(--vermilion-tint);
+  color: var(--vermilion);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.modal-actions {
+  margin-top: 6px;
+  display: grid;
+  grid-template-columns: 1fr 1.4fr;
+  gap: 10px;
+}
+
+/* 移動行程選單 */
+.move-item-preview {
+  margin: 0 0 14px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background-color: var(--bg-paper);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink-primary);
+}
+
+.move-target-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.move-target-btn {
+  appearance: none;
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  background-color: #FFFFFF;
+  color: var(--ink-primary);
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.move-target-btn:hover:not(:disabled) {
+  background-color: var(--indigo-tint);
+  border-color: var(--indigo-border);
+}
+
+.move-target-btn:disabled {
+  background-color: var(--bg-paper);
+  color: var(--ink-muted);
+  border-style: dashed;
+  cursor: default;
+}
+
+.move-current-tag {
+  font-size: 12px;
+  color: var(--ink-muted);
+  font-weight: 500;
+}
+
+/* =========================================================
+   第二層：採買清單與準備物品
+   ========================================================= */
+.summary-card {
+  background-color: var(--bg-card);
+  border: 1px solid var(--line-soft);
+  border-left: 4px solid var(--indigo);
+  border-radius: var(--radius-card);
+  padding: 14px 16px;
+  margin-bottom: 16px;
+  box-shadow: var(--shadow-card);
+}
+
+.summary-top-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.summary-card-head {
+  padding-bottom: 9px;
+  margin-bottom: 12px;
+  border-bottom: 1px dashed var(--line-soft);
+}
+
+.summary-card-heading {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink-primary);
+  letter-spacing: 0.04em;
+}
+
+.summary-columns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  align-items: start;
+}
+
+.summary-col {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.summary-col-estimated {
+  padding-left: 12px;
+  border-left: 1px dashed var(--line-soft);
+}
+
+.summary-label {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink-secondary);
+  letter-spacing: 0.04em;
+}
+
+.summary-count {
+  font-size: 12.5px;
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.budget-totals-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.budget-total-pill {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  padding: 4px 9px;
+  border-radius: 9px;
+  background-color: var(--indigo-tint);
+  border: 1px solid var(--indigo-border);
+  color: var(--indigo);
+  font-variant-numeric: tabular-nums;
+}
+
+.budget-currency-code {
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.budget-currency-amount {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.budget-empty-hint {
+  font-size: 13px;
+  color: var(--ink-muted);
+  line-height: 1.45;
+}
+
+.budget-total-pill-actual {
+  background-color: var(--ongoing-bg);
+  border-color: var(--ongoing-border);
+  color: var(--ongoing-ink);
+}
+
+.shopping-list,
+.packing-list {
+  list-style: none;
+  margin: 0;
+  padding: 2px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  border-radius: 12px;
+}
+
+.shopping-item {
+  background-color: var(--bg-card);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius-card);
+  padding: 13px 12px;
+  box-shadow: var(--shadow-card);
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.shopping-item.is-checked {
+  background-color: var(--bg-card-ended);
+  box-shadow: none;
+}
+
+.shopping-item-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.shopping-item-content-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.shopping-item-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.shopping-item-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.4;
+  color: var(--ink-primary);
+  word-break: break-word;
+}
+
+.is-checked .shopping-item-title,
+.is-checked .packing-item-name {
+  color: var(--ink-muted);
+  text-decoration: line-through;
+}
+
+.shopping-item-store {
+  margin: 4px 0 0;
+  font-size: 13.5px;
+  color: var(--ink-secondary);
+  word-break: break-word;
+}
+
+.shopping-fee-row {
+  margin-top: 7px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.shopping-budget-badge {
+  display: inline-block;
+  padding: 2px 9px;
+  border-radius: 7px;
+  background-color: var(--bg-paper);
+  border: 1px solid var(--line-soft);
+  color: var(--indigo);
+  font-size: 12.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.is-checked .shopping-budget-badge {
+  color: var(--ink-muted);
+}
+
+.shopping-actual-btn {
+  appearance: none;
+  display: inline-block;
+  padding: 3px 9px;
+  border-radius: 7px;
+  background-color: var(--ongoing-bg);
+  border: 1px solid var(--ongoing-border);
+  color: var(--ongoing-ink);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.shopping-actual-btn:hover {
+  background-color: #D7E7DF;
+}
+
+.shopping-actual-btn-empty {
+  background-color: #FFFFFF;
+  border-style: dashed;
+  border-color: var(--indigo-border);
+  color: var(--indigo);
+}
+
+.shopping-actual-btn-empty:hover {
+  background-color: var(--indigo-tint);
+}
+
+.bought-status-box {
+  background-color: var(--bg-paper);
+  border: 1px solid var(--line-soft);
+  border-radius: 10px;
+  padding: 11px 12px;
+}
+
+.bought-checkbox-label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink-primary);
+  cursor: pointer;
+}
+
+.bought-checkbox-input {
+  width: 19px;
+  height: 19px;
+  accent-color: var(--indigo);
+  cursor: pointer;
+}
+
+.actual-amount-wrap {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--line-soft);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.actual-input-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.actual-currency-tag {
+  flex-shrink: 0;
+  min-width: 52px;
+  height: 44px;
+  padding: 0 10px;
+  border-radius: 10px;
+  background-color: var(--ongoing-bg);
+  border: 1px solid var(--ongoing-border);
+  color: var(--ongoing-ink);
+  font-size: 13px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.shopping-thumb-btn {
+  appearance: none;
+  flex-shrink: 0;
+  padding: 0;
+  width: 68px;
+  height: 68px;
+  border-radius: 10px;
+  border: 1px solid var(--line-soft);
+  overflow: hidden;
+  background-color: var(--bg-paper);
+  cursor: pointer;
+}
+
+.shopping-thumb-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+/* 勾選圓框（拇指友善大小） */
+.check-toggle-btn {
+  appearance: none;
+  flex-shrink: 0;
+  width: 30px;
+  height: 30px;
+  margin-top: 2px;
+  padding: 0;
+  border: 1.5px solid var(--line-strong);
+  border-radius: 8px;
+  background-color: #FFFFFF;
+  color: #FAF8F4;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 0.14s ease, border-color 0.14s ease;
+}
+
+.check-toggle-btn.is-checked {
+  background-color: var(--indigo);
+  border-color: var(--indigo);
+}
+
+/* 準備物品單一清單 */
+.packing-summary-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+  padding: 0 2px;
+}
+
+.packing-progress-text {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.packing-drag-hint {
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+
+.packing-item {
+  background-color: var(--bg-card);
+  border: 1px solid var(--line-soft);
+  border-radius: 12px;
+  padding: 10px 12px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  box-shadow: var(--shadow-card);
+}
+
+.packing-item.is-checked {
+  background-color: var(--bg-card-ended);
+  box-shadow: none;
+}
+
+.packing-item-name {
+  flex: 1;
+  min-width: 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--ink-primary);
+  word-break: break-word;
+}
+
+.packing-item-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.tab-empty-card {
+  background-color: var(--bg-card);
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius-card);
+  padding: 28px 20px;
+  text-align: center;
+}
+
+.tab-empty-title {
+  margin: 0 0 6px;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--ink-primary);
+}
+
+.tab-empty-desc {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--ink-secondary);
+  line-height: 1.6;
+}
+
+/* 表單：預算輸入與照片挑選 */
+.budget-input-row {
+  display: grid;
+  grid-template-columns: 126px 1fr;
+  gap: 10px;
+}
+
+.currency-select {
+  padding-right: 6px;
+}
+
+.photo-picker-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.btn-photo-pick {
+  min-height: 42px;
+  padding: 8px 14px;
+  font-size: 14px;
+}
+
+.btn-remove-photo {
+  appearance: none;
+  background: transparent;
+  border: 1px solid #DEC8C5;
+  border-radius: 8px;
+  min-height: 40px;
+  padding: 6px 12px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--vermilion);
+  cursor: pointer;
+}
+
+.btn-remove-photo:hover {
+  background-color: var(--vermilion-tint);
+}
+
+.photo-status-text {
+  margin: 2px 0 0;
+  font-size: 12.5px;
+  color: var(--indigo);
+}
+
+.photo-preview-box {
+  margin-top: 4px;
+  border: 1px solid var(--line-soft);
+  border-radius: 10px;
+  padding: 6px;
+  background-color: var(--bg-paper);
+  text-align: center;
+}
+
+.photo-preview-img {
+  max-width: 100%;
+  max-height: 180px;
+  border-radius: 7px;
+  object-fit: contain;
+  display: inline-block;
+}
+
+/* 照片放大預覽視窗 */
+.photo-viewer-dialog {
+  position: relative;
+  width: 100%;
+  max-width: 480px;
+  background-color: var(--bg-card);
+  border: 1px solid var(--line-soft);
+  border-radius: 16px;
+  padding: 16px;
+  box-shadow: 0 12px 32px rgba(20, 24, 30, 0.25);
+  text-align: center;
+}
+
+.photo-viewer-close {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  background-color: rgba(252, 249, 243, 0.92);
+}
+
+.photo-viewer-img {
+  width: 100%;
+  max-height: 70dvh;
+  object-fit: contain;
+  border-radius: 10px;
+  display: block;
+}
+
+.photo-viewer-caption {
+  margin: 10px 0 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink-primary);
+}
+
+/* =========================================================
+   防誤觸確認視窗
+   ========================================================= */
+.confirm-dialog {
+  width: 100%;
+  max-width: 380px;
+  background-color: var(--bg-card);
+  border: 1px solid var(--line-soft);
+  border-radius: 16px;
+  padding: 22px 20px 20px;
+  box-shadow: 0 10px 30px rgba(25, 28, 34, 0.18);
+  text-align: center;
+}
+
+.confirm-badge {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: var(--radius-pill);
+  background-color: var(--vermilion-tint);
+  color: var(--vermilion);
+  font-size: 12px;
+  font-weight: 600;
+  margin-bottom: 10px;
+}
+
+.confirm-title {
+  margin: 0 0 8px;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--ink-primary);
+}
+
+.confirm-desc {
+  margin: 0 0 20px;
+  font-size: 14px;
+  color: var(--ink-secondary);
+  line-height: 1.6;
+  word-break: break-word;
+}
+
+.confirm-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+/* =========================================================
+   離線雙軌備份還原與旅伴行程分享
+   ========================================================= */
+.share-itinerary-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+  padding: 11px 14px;
+  background-color: var(--bg-card);
+  border: 1px solid var(--line-soft);
+  border-radius: 12px;
+  box-shadow: var(--shadow-card);
+}
+
+.share-itinerary-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.share-itinerary-title {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--ink-primary);
+}
+
+.share-itinerary-desc {
+  font-size: 12px;
+  color: var(--ink-secondary);
+  line-height: 1.45;
+}
+
+.share-itinerary-btn {
+  flex-shrink: 0;
+}
+
+.backup-stats-banner,
+.restore-summary-box,
+.share-trip-preview {
+  margin: 0 0 14px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background-color: var(--bg-paper);
+  border: 1px solid var(--line-soft);
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--indigo);
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+}
+
+.backup-section-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.backup-panel {
+  background-color: #FFFFFF;
+  border: 1px solid var(--line-soft);
+  border-radius: 12px;
+  padding: 14px;
+}
+
+.backup-panel-title {
+  margin: 0 0 6px;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ink-primary);
+}
+
+.backup-panel-desc,
+.restore-choice-note,
+.share-privacy-note {
+  margin: 0 0 12px;
+  font-size: 13px;
+  color: var(--ink-secondary);
+  line-height: 1.55;
+}
+
+.backup-btn-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.btn-restore-replace {
+  color: var(--vermilion);
+  border-color: #DEC8C5;
+  background-color: #FFFFFF;
+}
+
+.btn-restore-replace:hover {
+  background-color: var(--vermilion-tint);
+}
+
+.backup-feedback {
+  margin-top: 14px;
+  padding: 10px 12px;
+  border-radius: 9px;
+  font-size: 13.5px;
+  line-height: 1.5;
+  background-color: var(--indigo-tint);
+  border: 1px solid var(--indigo-border);
+  color: var(--indigo);
+}
+
+.backup-feedback.is-error {
+  background-color: var(--vermilion-tint);
+  border-color: #E3BEBA;
+  color: var(--vermilion);
+}
+
+.backup-feedback.is-success {
+  background-color: var(--ongoing-bg);
+  border-color: var(--ongoing-border);
+  color: var(--ongoing-ink);
+}
+
+.share-format-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.share-format-btn {
+  appearance: none;
+  width: 100%;
+  padding: 13px 14px;
+  border: 1px solid var(--indigo-border);
+  border-radius: 12px;
+  background-color: #FFFFFF;
+  text-align: left;
+  font-family: inherit;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  transition: background-color 0.14s ease, border-color 0.14s ease;
+}
+
+.share-format-btn:hover {
+  background-color: var(--indigo-tint);
+  border-color: var(--indigo);
+}
+
+.share-format-btn:active {
+  transform: translateY(1px);
+}
+
+.share-format-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--indigo);
+}
+
+.share-format-desc {
+  font-size: 13px;
+  color: var(--ink-secondary);
+  line-height: 1.5;
+}
+
+/* =========================================================
+   階段五：御朱印 × 郵票桌面圖示挑選與 iPhone 安裝說明
+   ========================================================= */
+.icon-picker-section {
+  background-color: #FFFFFF;
+  border: 1px solid var(--line-soft);
+  border-radius: 12px;
+  padding: 14px;
+  margin-bottom: 14px;
+}
+
+.icon-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+
+.icon-option-card {
+  appearance: none;
+  position: relative;
+  background-color: var(--bg-paper);
+  border: 1.5px solid var(--line-soft);
+  border-radius: 12px;
+  padding: 12px 10px 10px;
+  font-family: inherit;
+  text-align: center;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  transition: border-color 0.14s ease, background-color 0.14s ease, transform 0.1s ease;
+}
+
+.icon-option-card:hover {
+  border-color: var(--indigo-border);
+  background-color: var(--bg-card);
+}
+
+.icon-option-card:active {
+  transform: translateY(1px);
+}
+
+.icon-option-card.is-selected {
+  background-color: var(--indigo-tint);
+  border-color: var(--indigo);
+}
+
+.icon-option-img {
+  width: 72px;
+  height: 72px;
+  border-radius: 16px;
+  border: 1px solid var(--line-strong);
+  box-shadow: 0 3px 10px rgba(35, 41, 49, 0.1);
+  display: block;
+  margin-bottom: 4px;
+}
+
+.icon-option-name {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--ink-primary);
+}
+
+.icon-option-desc {
+  font-size: 11.5px;
+  color: var(--ink-secondary);
+}
+
+.icon-selected-tag {
+  display: none;
+  margin-top: 2px;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  background-color: var(--indigo);
+  color: #FAF8F4;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.icon-option-card.is-selected .icon-selected-tag {
+  display: inline-block;
+}
+
+.install-guide-section {
+  background-color: var(--bg-paper);
+  border: 1px solid var(--line-soft);
+  border-radius: 12px;
+  padding: 14px;
+}
+
+.install-steps-list {
+  margin: 8px 0 10px;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  font-size: 13.5px;
+  color: var(--ink-primary);
+  line-height: 1.55;
+}
+
+.install-guide-note {
+  margin: 0;
+  padding-top: 9px;
+  border-top: 1px dashed var(--line-soft);
+  font-size: 12.5px;
+  color: var(--ink-secondary);
+  line-height: 1.5;
+}
+
+/* =========================================================
+   電腦與平板版微調
+   ========================================================= */
+@media (min-width: 641px) {
+  .modal-backdrop {
+    align-items: center;
+    padding: 24px;
+  }
+
+  .modal-sheet {
+    border-radius: 16px;
+    border: 1px solid var(--line-soft);
+    padding: 22px 24px 24px;
+    box-shadow: 0 12px 36px rgba(25, 28, 34, 0.16);
+  }
+
+  .sheet-handle {
+    display: none;
+  }
+}
+
+@media (max-width: 390px) {
+  .form-row-dates {
+    grid-template-columns: 1fr;
+  }
+
+  .share-itinerary-bar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .share-itinerary-btn {
+    width: 100%;
+  }
+}
