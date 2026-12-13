@@ -272,18 +272,20 @@
       <section id="tabPanelPacking" class="tab-panel" hidden>
         <div class="packing-summary-bar" id="packingSummaryBar">
           <span class="packing-progress-text" id="packingProgressText"></span>
-          <span class="packing-drag-hint">按住左側 ⋮⋮ 可上下調整順序</span>
+          <span class="packing-drag-hint">點選物品畫線標記・按住 ⋮⋮ 可拖曳</span>
         </div>
 
-        <ul
-          class="packing-list drop-zone"
-          id="packingListEl"
-          data-drop-mode="packing"
-        ></ul>
+        <div id="packingGroupsContainer" class="days-container"></div>
 
         <div class="tab-empty-card" id="packingEmptyEl" hidden>
-          <p class="tab-empty-title">目前沒有準備物品</p>
-          <p class="tab-empty-desc">點擊下方按鈕即可新增要帶出門的物品。</p>
+          <p class="tab-empty-title">目前沒有行李分類</p>
+          <p class="tab-empty-desc">可先新增「小包包」、「後背包」或「托運行李」等分類，再放入要帶的物品。</p>
+        </div>
+
+        <div class="add-day-wrap">
+          <button type="button" class="btn btn-secondary btn-add-day" id="addPackingGroupBtn">
+            ＋ 新增行李分類
+          </button>
         </div>
       </section>
     </main>
@@ -659,6 +661,11 @@
 
       <form id="packingForm" class="trip-form" novalidate>
         <div class="form-field">
+          <label class="form-label" for="packingGroupSelect">放在哪個行李</label>
+          <select id="packingGroupSelect" class="form-input"></select>
+        </div>
+
+        <div class="form-field">
           <label class="form-label" for="packingNameInput">
             物品名稱 <span class="required-mark">必填</span>
           </label>
@@ -677,6 +684,53 @@
         <div class="modal-actions">
           <button type="button" class="btn btn-secondary" id="cancelPackingBtn">取消</button>
           <button type="submit" class="btn btn-primary" id="savePackingBtn">儲存物品</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       彈出視窗：新增／編輯行李分類
+       ========================================================= -->
+  <div class="modal-backdrop" id="packingGroupModalBackdrop" hidden>
+    <div
+      class="modal-sheet"
+      id="packingGroupModal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="packingGroupModalTitle"
+    >
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div class="modal-header">
+        <h2 class="modal-title" id="packingGroupModalTitle">新增行李分類</h2>
+        <button
+          type="button"
+          class="btn-close"
+          id="closePackingGroupModalBtn"
+          aria-label="關閉視窗"
+        >✕</button>
+      </div>
+
+      <form id="packingGroupForm" class="trip-form" novalidate>
+        <div class="form-field">
+          <label class="form-label" for="packingGroupNameInput">
+            分類名稱 <span class="required-mark">必填</span>
+          </label>
+          <input
+            type="text"
+            id="packingGroupNameInput"
+            class="form-input"
+            placeholder="例如：小包包、後背包、托運行李"
+            maxlength="40"
+            required
+          >
+        </div>
+
+        <p class="form-error" id="packingGroupFormError" role="alert" hidden></p>
+
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" id="cancelPackingGroupBtn">取消</button>
+          <button type="submit" class="btn btn-primary" id="savePackingGroupBtn">儲存分類</button>
         </div>
       </form>
     </div>

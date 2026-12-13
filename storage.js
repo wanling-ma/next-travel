@@ -8,6 +8,8 @@
 
   var STORAGE_KEY = "next_travel_data_v1";
   var MS_PER_DAY = 24 * 60 * 60 * 1000;
+  var DEFAULT_PACKING_GROUP_NAME = "小包包";
+  var LEGACY_PACKING_GROUP_NAME = "隨身行李";
   var DEFAULT_PACKING_NAMES = ["充電線", "行動電源"];
   var idCounter = 0;
 
@@ -115,6 +117,16 @@
     });
   }
 
+  function createDefaultPackingGroups() {
+    return [
+      {
+        id: generateId("packgrp"),
+        name: DEFAULT_PACKING_GROUP_NAME,
+        items: createDefaultPackingList()
+      }
+    ];
+  }
+
   function sanitizeShoppingItem(raw) {
     if (!raw || typeof raw !== "object") return null;
     var name = typeof raw.name === "string" ? raw.name.trim() : "";
@@ -159,6 +171,22 @@
     };
   }
 
+  function sanitizePackingGroup(raw) {
+    if (!raw || typeof raw !== "object") return null;
+    var name = typeof raw.name === "string" ? raw.name.trim() : "";
+    if (!name) return null;
+
+    var items = Array.isArray(raw.items)
+      ? raw.items.map(sanitizePackingItem).filter(function (x) { return x !== null; })
+      : [];
+
+    return {
+      id: typeof raw.id === "string" && raw.id.trim() ? raw.id.trim() : generateId("packgrp"),
+      name: name,
+      items: items
+    };
+  }
+
   function sanitizeTrip(raw) {
     if (!raw || typeof raw !== "object") return null;
 
@@ -179,27 +207,41 @@
       ? raw.shoppingList.map(sanitizeShoppingItem).filter(function (x) { return x !== null; })
       : [];
 
-    var hasPackingList = Array.isArray(raw.packingList);
-    var packingList = hasPackingList
-      ? raw.packingList.map(sanitizePackingItem).filter(function (x) { return x !== null; })
-      : createDefaultPackingList();
+    var hasPackingGroups = Array.isArray(raw.packingGroups);
+    var packingGroups;
+    if (hasPackingGroups) {
+      packingGroups = raw.packingGroups
+        .map(sanitizePackingGroup)
+        .filter(function (x) { return x !== null; });
+    } else if (Array.isArray(raw.packingList)) {
+      var legacyItems = raw.packingList
+        .map(sanitizePackingItem)
+        .filter(function (x) { return x !== null; });
+      packingGroups = legacyItems.length > 0
+        ? [{ id: generateId("packgrp"), name: LEGACY_PACKING_GROUP_NAME, items: legacyItems }]
+        : [];
+    } else {
+      packingGroups = createDefaultPackingGroups();
+    }
 
     var daysResult = sanitizeDays(raw.days, startDate, endDate);
+    var sanitizedTrip = Object.assign({}, raw, {
+      id: id,
+      name: name,
+      startDate: startDate,
+      endDate: endDate,
+      destination: typeof raw.destination === "string" ? raw.destination.trim() : "",
+      note: typeof raw.note === "string" ? raw.note.trim() : "",
+      days: daysResult.days,
+      unscheduled: unscheduled,
+      shoppingList: shoppingList,
+      packingGroups: packingGroups
+    });
+    delete sanitizedTrip.packingList;
 
     return {
-      changed: !hasUnscheduled || !hasShoppingList || !hasPackingList || daysResult.changed,
-      trip: Object.assign({}, raw, {
-        id: id,
-        name: name,
-        startDate: startDate,
-        endDate: endDate,
-        destination: typeof raw.destination === "string" ? raw.destination.trim() : "",
-        note: typeof raw.note === "string" ? raw.note.trim() : "",
-        days: daysResult.days,
-        unscheduled: unscheduled,
-        shoppingList: shoppingList,
-        packingList: packingList
-      })
+      changed: !hasUnscheduled || !hasShoppingList || !hasPackingGroups || daysResult.changed,
+      trip: sanitizedTrip
     };
   }
 
@@ -297,7 +339,7 @@
       days: days,
       unscheduled: [],
       shoppingList: [],
-      packingList: createDefaultPackingList(),
+      packingGroups: createDefaultPackingGroups(),
       createdAt: nowIso,
       updatedAt: nowIso
     };
@@ -566,6 +608,15 @@
     });
   }
 
+  function reorderDay(tripId, dayId, toIndex) {
+    return mutateTrip(tripId, function (trip) {
+      if (!reorderListItem(trip.days, dayId, toIndex)) {
+        return { ok: false, error: "找不到要調整順序的天數。" };
+      }
+      return {};
+    });
+  }
+
   /* =========================================================
      共用單一清單拖曳排序輔助
      ========================================================= */
@@ -670,60 +721,163 @@
   }
 
   /* =========================================================
-     第二層「準備物品」資料操作
+     第二層「準備物品」行李分類與物品資料操作
      ========================================================= */
-  function addPackingItem(tripId, input) {
+  function ensurePackingGroups(trip) {
+    if (!Array.isArray(trip.packingGroups)) {
+      trip.packingGroups = [];
+    }
+    return trip.packingGroups;
+  }
+
+  function findPackingGroup(trip, groupId) {
+    var groups = ensurePackingGroups(trip);
+    return groups.find(function (g) { return g.id === groupId; }) || null;
+  }
+
+  function addPackingGroup(tripId, input) {
     return mutateTrip(tripId, function (trip) {
+      var groups = ensurePackingGroups(trip);
+      var group = {
+        id: generateId("packgrp"),
+        name: input.name.trim(),
+        items: []
+      };
+      groups.push(group);
+      return { group: group };
+    });
+  }
+
+  function updatePackingGroup(tripId, groupId, input) {
+    return mutateTrip(tripId, function (trip) {
+      var group = findPackingGroup(trip, groupId);
+      if (!group) {
+        return { ok: false, error: "找不到要編輯的行李分類。" };
+      }
+      group.name = input.name.trim();
+      return { group: group };
+    });
+  }
+
+  function deletePackingGroup(tripId, groupId) {
+    return mutateTrip(tripId, function (trip) {
+      var groups = ensurePackingGroups(trip);
+      var idx = groups.findIndex(function (g) { return g.id === groupId; });
+      if (idx === -1) {
+        return { ok: false, error: "找不到要刪除的行李分類。" };
+      }
+      groups.splice(idx, 1);
+      return {};
+    });
+  }
+
+  function addPackingItem(tripId, targetGroupId, input) {
+    return mutateTrip(tripId, function (trip) {
+      var group = findPackingGroup(trip, targetGroupId);
+      if (!group) {
+        return { ok: false, error: "找不到指定的行李分類。" };
+      }
       var item = {
         id: generateId("pack"),
         name: input.name.trim(),
         packed: false
       };
-      trip.packingList.push(item);
+      group.items.push(item);
       return { item: item };
     });
   }
 
-  function updatePackingItem(tripId, itemId, input) {
+  function updatePackingItem(tripId, itemId, targetGroupId, input) {
     return mutateTrip(tripId, function (trip) {
-      var idx = trip.packingList.findIndex(function (x) { return x.id === itemId; });
-      if (idx === -1) {
+      var groups = ensurePackingGroups(trip);
+      var currentGroup = null;
+      var currentIndex = -1;
+      var foundItem = null;
+
+      for (var i = 0; i < groups.length; i++) {
+        var idx = groups[i].items.findIndex(function (x) { return x.id === itemId; });
+        if (idx !== -1) {
+          currentGroup = groups[i];
+          currentIndex = idx;
+          foundItem = groups[i].items[idx];
+          break;
+        }
+      }
+
+      if (!foundItem) {
         return { ok: false, error: "找不到要編輯的物品。" };
       }
-      trip.packingList[idx] = Object.assign({}, trip.packingList[idx], {
+
+      var updatedItem = Object.assign({}, foundItem, {
         name: input.name.trim()
       });
-      return { item: trip.packingList[idx] };
+
+      if (targetGroupId === currentGroup.id) {
+        currentGroup.items[currentIndex] = updatedItem;
+      } else {
+        var targetGroup = findPackingGroup(trip, targetGroupId);
+        if (!targetGroup) {
+          return { ok: false, error: "找不到指定的行李分類。" };
+        }
+        currentGroup.items.splice(currentIndex, 1);
+        targetGroup.items.push(updatedItem);
+      }
+
+      return { item: updatedItem };
     });
   }
 
   function togglePackingPacked(tripId, itemId) {
     return mutateTrip(tripId, function (trip) {
-      var item = trip.packingList.find(function (x) { return x.id === itemId; });
-      if (!item) {
-        return { ok: false, error: "找不到該準備物品。" };
+      var groups = ensurePackingGroups(trip);
+      for (var i = 0; i < groups.length; i++) {
+        var item = groups[i].items.find(function (x) { return x.id === itemId; });
+        if (item) {
+          item.packed = !item.packed;
+          return { item: item };
+        }
       }
-      item.packed = !item.packed;
-      return { item: item };
+      return { ok: false, error: "找不到該準備物品。" };
     });
   }
 
   function deletePackingItem(tripId, itemId) {
     return mutateTrip(tripId, function (trip) {
-      var idx = trip.packingList.findIndex(function (x) { return x.id === itemId; });
-      if (idx === -1) {
-        return { ok: false, error: "找不到要刪除的物品。" };
+      var groups = ensurePackingGroups(trip);
+      for (var i = 0; i < groups.length; i++) {
+        var idx = groups[i].items.findIndex(function (x) { return x.id === itemId; });
+        if (idx !== -1) {
+          groups[i].items.splice(idx, 1);
+          return {};
+        }
       }
-      trip.packingList.splice(idx, 1);
-      return {};
+      return { ok: false, error: "找不到要刪除的物品。" };
     });
   }
 
-  function reorderPackingItem(tripId, itemId, toIndex) {
+  function movePackingItem(tripId, params) {
     return mutateTrip(tripId, function (trip) {
-      if (!reorderListItem(trip.packingList, itemId, toIndex)) {
-        return { ok: false, error: "找不到要調整順序的物品。" };
+      var fromGroup = findPackingGroup(trip, params.fromGroupId);
+      var toGroup = findPackingGroup(trip, params.toGroupId);
+      if (!fromGroup || !toGroup) {
+        return { ok: false, error: "找不到來源或目標行李分類。" };
       }
+
+      var fromIndex = fromGroup.items.findIndex(function (x) { return x.id === params.itemId; });
+      if (fromIndex === -1) {
+        return { ok: false, error: "找不到要移動的物品。" };
+      }
+
+      var moved = fromGroup.items.splice(fromIndex, 1)[0];
+
+      var insertIndex = typeof params.toIndex === "number" ? params.toIndex : toGroup.items.length;
+      if (params.fromGroupId === params.toGroupId && fromIndex < insertIndex) {
+        insertIndex -= 1;
+      }
+      if (insertIndex < 0) insertIndex = 0;
+      if (insertIndex > toGroup.items.length) insertIndex = toGroup.items.length;
+
+      toGroup.items.splice(insertIndex, 0, moved);
       return {};
     });
   }
@@ -1047,16 +1201,20 @@
     moveItineraryItem: moveItineraryItem,
     addDay: addDay,
     deleteDay: deleteDay,
+    reorderDay: reorderDay,
     addShoppingItem: addShoppingItem,
     updateShoppingItem: updateShoppingItem,
     toggleShoppingBought: toggleShoppingBought,
     deleteShoppingItem: deleteShoppingItem,
     reorderShoppingItem: reorderShoppingItem,
+    addPackingGroup: addPackingGroup,
+    updatePackingGroup: updatePackingGroup,
+    deletePackingGroup: deletePackingGroup,
     addPackingItem: addPackingItem,
     updatePackingItem: updatePackingItem,
     togglePackingPacked: togglePackingPacked,
     deletePackingItem: deletePackingItem,
-    reorderPackingItem: reorderPackingItem,
+    movePackingItem: movePackingItem,
     countTripsPhotos: countTripsPhotos,
     sanitizeFilenamePart: sanitizeFilenamePart,
     exportSingleTripBackup: exportSingleTripBackup,

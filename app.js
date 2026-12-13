@@ -20,6 +20,7 @@
     shoppingPhotoDraft: "",
     isCompressingPhoto: false,
     editingPackingId: null,
+    editingPackingGroupId: null,
     movingItemId: null,
     movingFromContainerId: null,
     pendingConfirmAction: null,
@@ -76,8 +77,9 @@
   var shoppingEmptyEl = document.getElementById("shoppingEmptyEl");
 
   var packingProgressText = document.getElementById("packingProgressText");
-  var packingListEl = document.getElementById("packingListEl");
+  var packingGroupsContainer = document.getElementById("packingGroupsContainer");
   var packingEmptyEl = document.getElementById("packingEmptyEl");
+  var addPackingGroupBtn = document.getElementById("addPackingGroupBtn");
 
   /* =========================================================
      DOM 參照：彈出視窗
@@ -146,9 +148,19 @@
   var closePackingModalBtn = document.getElementById("closePackingModalBtn");
   var cancelPackingBtn = document.getElementById("cancelPackingBtn");
   var packingForm = document.getElementById("packingForm");
+  var packingGroupSelect = document.getElementById("packingGroupSelect");
   var packingNameInput = document.getElementById("packingNameInput");
   var packingFormError = document.getElementById("packingFormError");
   var savePackingBtn = document.getElementById("savePackingBtn");
+
+  var packingGroupModalBackdrop = document.getElementById("packingGroupModalBackdrop");
+  var packingGroupModalTitle = document.getElementById("packingGroupModalTitle");
+  var closePackingGroupModalBtn = document.getElementById("closePackingGroupModalBtn");
+  var cancelPackingGroupBtn = document.getElementById("cancelPackingGroupBtn");
+  var packingGroupForm = document.getElementById("packingGroupForm");
+  var packingGroupNameInput = document.getElementById("packingGroupNameInput");
+  var packingGroupFormError = document.getElementById("packingGroupFormError");
+  var savePackingGroupBtn = document.getElementById("savePackingGroupBtn");
 
   var confirmModalBackdrop = document.getElementById("confirmModalBackdrop");
   var confirmModalBadge = document.getElementById("confirmModalBadge");
@@ -696,9 +708,31 @@
     trip.days.forEach(function (day, index) {
       var section = document.createElement("section");
       section.className = "itinerary-block";
+      section.setAttribute("data-day-id", day.id);
 
       var header = document.createElement("div");
       header.className = "block-header";
+
+      var titleWrap = document.createElement("div");
+      titleWrap.className = "block-title-wrap";
+
+      if (totalDays > 1) {
+        var dayHandle = createDragHandle(
+          "按住拖曳調整「Day " + (index + 1) + "」的日期順序",
+          function (event) {
+            startPointerDrag(event, {
+              mode: "day",
+              item: day,
+              dayIndex: index,
+              dayDateLabel: getDayDateLabel(trip.startDate, index),
+              itemEl: section,
+              fromContainerId: "days"
+            });
+          }
+        );
+        dayHandle.classList.add("day-drag-handle");
+        titleWrap.appendChild(dayHandle);
+      }
 
       var titleGroup = document.createElement("div");
       titleGroup.className = "block-title-group";
@@ -717,6 +751,7 @@
       titleLine.appendChild(dayPill);
       titleLine.appendChild(dateText);
       titleGroup.appendChild(titleLine);
+      titleWrap.appendChild(titleGroup);
 
       var actions = document.createElement("div");
       actions.className = "block-actions";
@@ -743,7 +778,7 @@
       actions.appendChild(addBtn);
       actions.appendChild(deleteDayBtn);
 
-      header.appendChild(titleGroup);
+      header.appendChild(titleWrap);
       header.appendChild(actions);
       section.appendChild(header);
 
@@ -847,7 +882,7 @@
     renderCurrencyTotalPills(
       shoppingActualTotals,
       actualByCurrency,
-      boughtCount === 0 ? "勾選「已買」後自動計算" : "已買品項尚未填寫金額",
+      boughtCount === 0 ? "點選品項畫線後自動計算" : "已買品項尚未填寫金額",
       true
     );
 
@@ -866,6 +901,16 @@
       li.className = "shopping-item";
       if (item.bought) li.classList.add("is-checked");
       li.setAttribute("data-item-id", item.id);
+      li.addEventListener("click", function (event) {
+        if (event.target.closest("button")) return;
+        var res = window.NextTravelStorage.toggleShoppingBought(trip.id, item.id);
+        if (!res.ok) {
+          showDetailNotice(res.error || "更新狀態失敗。");
+          return;
+        }
+        state.trips = res.trips;
+        renderTripDetail();
+      });
 
       var handle = createDragHandle(
         "按住拖曳調整「" + item.name + "」的順序",
@@ -879,215 +924,301 @@
         }
       );
 
-      var checkBtn = document.createElement("button");
-      checkBtn.type = "button";
-      checkBtn.className = "check-toggle-btn" + (item.bought ? " is-checked" : "");
-      checkBtn.setAttribute("aria-pressed", item.bought ? "true" : "false");
-      checkBtn.setAttribute("aria-label", item.bought ? "標記為未買：" + item.name : "標記為已買：" + item.name);
-      checkBtn.textContent = item.bought ? "✓" : "";
-      checkBtn.addEventListener("click", function () {
-        var res = window.NextTravelStorage.toggleShoppingBought(trip.id, item.id);
-        if (!res.ok) {
-          showDetailNotice(res.error || "更新狀態失敗。");
-          return;
-        }
-        state.trips = res.trips;
-        renderTripDetail();
-      });
-
       var main = document.createElement("div");
       main.className = "shopping-item-main";
 
-      var contentRow = document.createElement("div");
-      contentRow.className = "shopping-item-content-row";
-
-      var textCol = document.createElement("div");
-      textCol.className = "shopping-item-text";
+      var headRow = document.createElement("div");
+      headRow.className = "shopping-item-head";
 
       var title = document.createElement("h3");
       title.className = "shopping-item-title";
       title.textContent = item.name;
-      textCol.appendChild(title);
-
-      if (item.store) {
-        var storeP = document.createElement("p");
-        storeP.className = "shopping-item-store";
-        storeP.textContent = "購買地點：" + item.store;
-        textCol.appendChild(storeP);
-      }
-
-      var hasBudget = typeof item.budgetAmount === "number" && isFinite(item.budgetAmount);
-      var hasCustomActual = typeof item.actualAmount === "number" && isFinite(item.actualAmount);
-      var code = item.currency || "JPY";
-
-      if (hasBudget || item.bought) {
-        var feeRow = document.createElement("div");
-        feeRow.className = "shopping-fee-row";
-
-        if (item.bought) {
-          var actualBtn = document.createElement("button");
-          actualBtn.type = "button";
-          if (hasCustomActual) {
-            actualBtn.className = "shopping-actual-btn";
-            actualBtn.textContent = "實際 " + code + " " + formatBudgetNumber(item.actualAmount);
-          } else if (hasBudget) {
-            actualBtn.className = "shopping-actual-btn";
-            actualBtn.textContent = "實際 " + code + " " + formatBudgetNumber(item.budgetAmount) + "（點此修改）";
-          } else {
-            actualBtn.className = "shopping-actual-btn shopping-actual-btn-empty";
-            actualBtn.textContent = "＋ 填寫實際花費";
-          }
-          actualBtn.addEventListener("click", function () {
-            openEditShoppingModal(item, true);
-          });
-          feeRow.appendChild(actualBtn);
-        }
-
-        if (hasBudget) {
-          var budgetBadge = document.createElement("span");
-          budgetBadge.className = "shopping-budget-badge";
-          budgetBadge.textContent = "預估 " + code + " " + formatBudgetNumber(item.budgetAmount);
-          feeRow.appendChild(budgetBadge);
-        }
-
-        textCol.appendChild(feeRow);
-      }
-
-      contentRow.appendChild(textCol);
-
-      if (item.photoDataUrl) {
-        var thumbBtn = document.createElement("button");
-        thumbBtn.type = "button";
-        thumbBtn.className = "shopping-thumb-btn";
-        thumbBtn.setAttribute("aria-label", "放大查看「" + item.name + "」的照片");
-
-        var thumbImg = document.createElement("img");
-        thumbImg.className = "shopping-thumb-img";
-        thumbImg.src = item.photoDataUrl;
-        thumbImg.alt = item.name;
-
-        thumbBtn.appendChild(thumbImg);
-        thumbBtn.addEventListener("click", function () {
-          openPhotoViewer(item.photoDataUrl, item.name);
-        });
-        contentRow.appendChild(thumbBtn);
-      }
-
-      main.appendChild(contentRow);
 
       var actionRow = document.createElement("div");
-      actionRow.className = "itinerary-item-actions";
+      actionRow.className = "itinerary-item-inline-actions";
 
       var editBtn = document.createElement("button");
       editBtn.type = "button";
-      editBtn.className = "item-mini-btn";
-      editBtn.textContent = "編輯";
+      editBtn.className = "item-icon-btn";
+      editBtn.title = "編輯";
+      editBtn.setAttribute("aria-label", "編輯採買品項：" + item.name);
+      editBtn.appendChild(createActionIconSvg("edit"));
       editBtn.addEventListener("click", function () {
         openEditShoppingModal(item);
       });
 
       var delBtn = document.createElement("button");
       delBtn.type = "button";
-      delBtn.className = "item-mini-btn item-mini-btn-delete";
-      delBtn.textContent = "刪除";
+      delBtn.className = "item-icon-btn item-icon-btn-delete";
+      delBtn.title = "刪除";
+      delBtn.setAttribute("aria-label", "刪除採買品項：" + item.name);
+      delBtn.appendChild(createActionIconSvg("delete"));
       delBtn.addEventListener("click", function () {
         requestDeleteShoppingItem(item);
       });
 
       actionRow.appendChild(editBtn);
       actionRow.appendChild(delBtn);
-      main.appendChild(actionRow);
+
+      headRow.appendChild(title);
+      headRow.appendChild(actionRow);
+      main.appendChild(headRow);
+
+      var hasBudget = typeof item.budgetAmount === "number" && isFinite(item.budgetAmount);
+      var hasCustomActual = typeof item.actualAmount === "number" && isFinite(item.actualAmount);
+      var code = item.currency || "JPY";
+      var hasBodyInfo = Boolean(item.store) || hasBudget || item.bought;
+
+      if (hasBodyInfo || item.photoDataUrl) {
+        var bodyRow = document.createElement("div");
+        bodyRow.className = "shopping-item-body-row";
+
+        var textCol = document.createElement("div");
+        textCol.className = "shopping-item-text";
+
+        if (item.store) {
+          var storeP = document.createElement("p");
+          storeP.className = "shopping-item-store";
+          storeP.textContent = "購買地點：" + item.store;
+          textCol.appendChild(storeP);
+        }
+
+        if (hasBudget || item.bought) {
+          var feeRow = document.createElement("div");
+          feeRow.className = "shopping-fee-row";
+
+          if (item.bought) {
+            var actualBtn = document.createElement("button");
+            actualBtn.type = "button";
+            if (hasCustomActual) {
+              actualBtn.className = "shopping-actual-btn";
+              actualBtn.textContent = "實際 " + code + " " + formatBudgetNumber(item.actualAmount);
+            } else if (hasBudget) {
+              actualBtn.className = "shopping-actual-btn";
+              actualBtn.textContent = "實際 " + code + " " + formatBudgetNumber(item.budgetAmount) + "（點此修改）";
+            } else {
+              actualBtn.className = "shopping-actual-btn shopping-actual-btn-empty";
+              actualBtn.textContent = "＋ 填寫實際花費";
+            }
+            actualBtn.addEventListener("click", function () {
+              openEditShoppingModal(item, true);
+            });
+            feeRow.appendChild(actualBtn);
+          }
+
+          if (hasBudget) {
+            var budgetBadge = document.createElement("span");
+            budgetBadge.className = "shopping-budget-badge";
+            budgetBadge.textContent = "預估 " + code + " " + formatBudgetNumber(item.budgetAmount);
+            feeRow.appendChild(budgetBadge);
+          }
+
+          textCol.appendChild(feeRow);
+        }
+
+        bodyRow.appendChild(textCol);
+
+        if (item.photoDataUrl) {
+          var thumbBtn = document.createElement("button");
+          thumbBtn.type = "button";
+          thumbBtn.className = "shopping-thumb-btn";
+          thumbBtn.setAttribute("aria-label", "放大查看「" + item.name + "」的照片");
+
+          var thumbImg = document.createElement("img");
+          thumbImg.className = "shopping-thumb-img";
+          thumbImg.src = item.photoDataUrl;
+          thumbImg.alt = item.name;
+
+          thumbBtn.appendChild(thumbImg);
+          thumbBtn.addEventListener("click", function () {
+            openPhotoViewer(item.photoDataUrl, item.name);
+          });
+          bodyRow.appendChild(thumbBtn);
+        }
+
+        main.appendChild(bodyRow);
+      }
 
       li.appendChild(handle);
-      li.appendChild(checkBtn);
       li.appendChild(main);
       shoppingListEl.appendChild(li);
     });
   }
 
   /* =========================================================
-     第二層「準備物品」渲染
+     第二層「準備物品」渲染（依行李分類）
      ========================================================= */
   function renderPackingTab(trip) {
-    var list = Array.isArray(trip.packingList) ? trip.packingList : [];
-    var packedCount = list.filter(function (x) { return x.packed; }).length;
-    packingProgressText.textContent = "已準備 " + packedCount + " / " + list.length + " 項";
+    var groups = Array.isArray(trip.packingGroups) ? trip.packingGroups : [];
+    var totalCount = 0;
+    var packedCount = 0;
 
-    packingListEl.innerHTML = "";
-    if (list.length === 0) {
-      packingListEl.hidden = true;
+    groups.forEach(function (group) {
+      var items = Array.isArray(group.items) ? group.items : [];
+      totalCount += items.length;
+      items.forEach(function (item) {
+        if (item.packed) packedCount += 1;
+      });
+    });
+
+    packingProgressText.textContent = "已準備 " + packedCount + " / " + totalCount + " 項";
+
+    packingGroupsContainer.innerHTML = "";
+    if (groups.length === 0) {
+      packingGroupsContainer.hidden = true;
       packingEmptyEl.hidden = false;
       return;
     }
 
-    packingListEl.hidden = false;
+    packingGroupsContainer.hidden = false;
     packingEmptyEl.hidden = true;
 
-    list.forEach(function (item) {
-      var li = document.createElement("li");
-      li.className = "packing-item";
-      if (item.packed) li.classList.add("is-checked");
-      li.setAttribute("data-item-id", item.id);
+    groups.forEach(function (group) {
+      var items = Array.isArray(group.items) ? group.items : [];
+      var groupPacked = items.filter(function (x) { return x.packed; }).length;
 
-      var handle = createDragHandle(
-        "按住拖曳調整「" + item.name + "」的順序",
-        function (event) {
-          startPointerDrag(event, {
-            mode: "packing",
-            item: item,
-            itemEl: li,
-            fromContainerId: "packing"
-          });
-        }
-      );
+      var section = document.createElement("section");
+      section.className = "itinerary-block packing-group-block";
+      section.setAttribute("data-packing-group-section", group.id);
 
-      var checkBtn = document.createElement("button");
-      checkBtn.type = "button";
-      checkBtn.className = "check-toggle-btn" + (item.packed ? " is-checked" : "");
-      checkBtn.setAttribute("aria-pressed", item.packed ? "true" : "false");
-      checkBtn.setAttribute("aria-label", item.packed ? "標記為未準備：" + item.name : "標記為已準備：" + item.name);
-      checkBtn.textContent = item.packed ? "✓" : "";
-      checkBtn.addEventListener("click", function () {
-        var res = window.NextTravelStorage.togglePackingPacked(trip.id, item.id);
-        if (!res.ok) {
-          showDetailNotice(res.error || "更新狀態失敗。");
-          return;
-        }
-        state.trips = res.trips;
-        renderTripDetail();
-      });
+      var header = document.createElement("div");
+      header.className = "block-header";
 
-      var nameSpan = document.createElement("span");
-      nameSpan.className = "packing-item-name";
-      nameSpan.textContent = item.name;
+      var titleGroup = document.createElement("div");
+      titleGroup.className = "block-title-group";
+
+      var titleLine = document.createElement("div");
+      titleLine.className = "block-title-line";
+
+      var groupTitle = document.createElement("h2");
+      groupTitle.className = "packing-group-title";
+      groupTitle.textContent = group.name;
+
+      var countBadge = document.createElement("span");
+      countBadge.className = "block-subbadge";
+      countBadge.textContent = groupPacked + " / " + items.length + " 項";
+
+      titleLine.appendChild(groupTitle);
+      titleLine.appendChild(countBadge);
+      titleGroup.appendChild(titleLine);
 
       var actions = document.createElement("div");
-      actions.className = "packing-item-actions";
+      actions.className = "packing-group-actions";
 
-      var editBtn = document.createElement("button");
-      editBtn.type = "button";
-      editBtn.className = "item-mini-btn";
-      editBtn.textContent = "編輯";
-      editBtn.addEventListener("click", function () {
-        openEditPackingModal(item);
+      var addBtn = document.createElement("button");
+      addBtn.type = "button";
+      addBtn.className = "btn-inline-add";
+      addBtn.textContent = "＋ 新增";
+      addBtn.setAttribute("aria-label", "在「" + group.name + "」新增物品");
+      addBtn.addEventListener("click", function () {
+        openAddPackingModal(group.id);
       });
 
-      var delBtn = document.createElement("button");
-      delBtn.type = "button";
-      delBtn.className = "item-mini-btn item-mini-btn-delete";
-      delBtn.textContent = "刪除";
-      delBtn.addEventListener("click", function () {
-        requestDeletePackingItem(item);
+      var editGroupBtn = document.createElement("button");
+      editGroupBtn.type = "button";
+      editGroupBtn.className = "item-icon-btn";
+      editGroupBtn.title = "編輯分類";
+      editGroupBtn.setAttribute("aria-label", "編輯行李分類：" + group.name);
+      editGroupBtn.appendChild(createActionIconSvg("edit"));
+      editGroupBtn.addEventListener("click", function () {
+        openEditPackingGroupModal(group);
       });
 
-      actions.appendChild(editBtn);
-      actions.appendChild(delBtn);
+      var delGroupBtn = document.createElement("button");
+      delGroupBtn.type = "button";
+      delGroupBtn.className = "item-icon-btn item-icon-btn-delete";
+      delGroupBtn.title = "刪除分類";
+      delGroupBtn.setAttribute("aria-label", "刪除行李分類：" + group.name);
+      delGroupBtn.appendChild(createActionIconSvg("delete"));
+      delGroupBtn.addEventListener("click", function () {
+        requestDeletePackingGroup(group);
+      });
 
-      li.appendChild(handle);
-      li.appendChild(checkBtn);
-      li.appendChild(nameSpan);
-      li.appendChild(actions);
-      packingListEl.appendChild(li);
+      actions.appendChild(addBtn);
+      actions.appendChild(editGroupBtn);
+      actions.appendChild(delGroupBtn);
+
+      header.appendChild(titleGroup);
+      header.appendChild(actions);
+      section.appendChild(header);
+
+      var listEl = document.createElement("ul");
+      listEl.className = "packing-list drop-zone";
+      listEl.setAttribute("data-packing-group", group.id);
+
+      if (items.length === 0) {
+        var emptySlot = document.createElement("li");
+        emptySlot.className = "itinerary-empty-slot";
+        emptySlot.textContent = "這個分類還沒有物品，可按「＋ 新增」或把其他行李的物品拖曳進來";
+        listEl.appendChild(emptySlot);
+      } else {
+        items.forEach(function (item) {
+          var li = document.createElement("li");
+          li.className = "packing-item";
+          if (item.packed) li.classList.add("is-checked");
+          li.setAttribute("data-item-id", item.id);
+          li.addEventListener("click", function (event) {
+            if (event.target.closest("button")) return;
+            var res = window.NextTravelStorage.togglePackingPacked(trip.id, item.id);
+            if (!res.ok) {
+              showDetailNotice(res.error || "更新狀態失敗。");
+              return;
+            }
+            state.trips = res.trips;
+            renderTripDetail();
+          });
+
+          var handle = createDragHandle(
+            "按住拖曳調整「" + item.name + "」的順序或移動到其他行李",
+            function (event) {
+              startPointerDrag(event, {
+                mode: "packing",
+                item: item,
+                itemEl: li,
+                fromContainerId: group.id
+              });
+            }
+          );
+
+          var nameSpan = document.createElement("span");
+          nameSpan.className = "packing-item-name";
+          nameSpan.textContent = item.name;
+
+          var itemActions = document.createElement("div");
+          itemActions.className = "packing-item-actions";
+
+          var editBtn = document.createElement("button");
+          editBtn.type = "button";
+          editBtn.className = "item-icon-btn";
+          editBtn.title = "編輯";
+          editBtn.setAttribute("aria-label", "編輯物品：" + item.name);
+          editBtn.appendChild(createActionIconSvg("edit"));
+          editBtn.addEventListener("click", function () {
+            openEditPackingModal(item, group.id);
+          });
+
+          var delBtn = document.createElement("button");
+          delBtn.type = "button";
+          delBtn.className = "item-icon-btn item-icon-btn-delete";
+          delBtn.title = "刪除";
+          delBtn.setAttribute("aria-label", "刪除物品：" + item.name);
+          delBtn.appendChild(createActionIconSvg("delete"));
+          delBtn.addEventListener("click", function () {
+            requestDeletePackingItem(item);
+          });
+
+          itemActions.appendChild(editBtn);
+          itemActions.appendChild(delBtn);
+
+          li.appendChild(handle);
+          li.appendChild(nameSpan);
+          li.appendChild(itemActions);
+          listEl.appendChild(li);
+        });
+      }
+
+      section.appendChild(listEl);
+      packingGroupsContainer.appendChild(section);
     });
   }
 
@@ -1136,7 +1267,7 @@
   }
 
   /* =========================================================
-     觸控與滑鼠友善的拖曳排序（Pointer Events：支援行程／採買／準備物品）
+     觸控與滑鼠友善的拖曳排序（Pointer Events：支援整天／行程／採買／準備物品）
      ========================================================= */
   var dragState = null;
 
@@ -1149,13 +1280,15 @@
     dragState = {
       mode: options.mode,
       item: options.item,
+      dayIndex: typeof options.dayIndex === "number" ? options.dayIndex : 0,
+      dayDateLabel: options.dayDateLabel || "",
       itemEl: options.itemEl,
       fromContainerId: options.fromContainerId,
       pointerId: event.pointerId,
       startX: event.clientX,
       startY: event.clientY,
       offsetX: event.clientX - rect.left,
-      offsetY: event.clientY - rect.top,
+      offsetY: options.mode === "day" ? Math.min(event.clientY - rect.top, 34) : event.clientY - rect.top,
       cardWidth: rect.width,
       active: false,
       ghostEl: null,
@@ -1169,18 +1302,52 @@
     document.addEventListener("pointercancel", handlePointerCancel);
   }
 
+  function createDayDragGhost(day, dayIndex, dayDateLabel) {
+    var ghost = document.createElement("div");
+    ghost.className = "itinerary-block drag-ghost drag-ghost-day";
+
+    var titleLine = document.createElement("div");
+    titleLine.className = "block-title-line";
+
+    var dayPill = document.createElement("span");
+    dayPill.className = "day-label-pill";
+    dayPill.textContent = "Day " + (dayIndex + 1);
+
+    var dateText = document.createElement("span");
+    dateText.className = "day-date-text";
+    dateText.textContent = dayDateLabel;
+
+    titleLine.appendChild(dayPill);
+    titleLine.appendChild(dateText);
+
+    var countBadge = document.createElement("span");
+    countBadge.className = "drag-ghost-day-count";
+    var itemCount = Array.isArray(day.items) ? day.items.length : 0;
+    countBadge.textContent = itemCount > 0 ? "共 " + itemCount + " 筆行程" : "尚未排行程";
+
+    ghost.appendChild(titleLine);
+    ghost.appendChild(countBadge);
+    return ghost;
+  }
+
   function activateDragVisuals(clientX, clientY) {
     dragState.active = true;
 
-    var ghost = dragState.itemEl.cloneNode(true);
-    ghost.classList.add("drag-ghost");
+    var ghost = dragState.mode === "day"
+      ? createDayDragGhost(dragState.item, dragState.dayIndex, dragState.dayDateLabel)
+      : dragState.itemEl.cloneNode(true);
+    if (dragState.mode !== "day") {
+      ghost.classList.add("drag-ghost");
+    }
     ghost.style.width = dragState.cardWidth + "px";
     ghost.style.left = (clientX - dragState.offsetX) + "px";
     ghost.style.top = (clientY - dragState.offsetY) + "px";
     document.body.appendChild(ghost);
 
     var indicator = document.createElement("div");
-    indicator.className = "drop-indicator";
+    indicator.className = dragState.mode === "day"
+      ? "drop-indicator drop-indicator-day"
+      : "drop-indicator";
 
     dragState.ghostEl = ghost;
     dragState.indicatorEl = indicator;
@@ -1188,6 +1355,50 @@
   }
 
   function updateDropTarget(clientX, clientY) {
+    if (dragState.mode === "day") {
+      var dRect = daysContainerEl.getBoundingClientRect();
+      var insideDays =
+        clientX >= dRect.left - 24 &&
+        clientX <= dRect.right + 24 &&
+        clientY >= dRect.top - 24 &&
+        clientY <= dRect.bottom + 24;
+
+      if (!insideDays) {
+        if (dragState.indicatorEl.parentNode) {
+          dragState.indicatorEl.parentNode.removeChild(dragState.indicatorEl);
+        }
+        dragState.targetContainerId = null;
+        return;
+      }
+
+      dragState.targetContainerId = "days";
+      var dayBlocks = Array.prototype.slice.call(
+        daysContainerEl.querySelectorAll("[data-day-id]")
+      );
+      var insertBeforeDay = null;
+      var dayLogicalIndex = 0;
+
+      for (var d = 0; d < dayBlocks.length; d++) {
+        var block = dayBlocks[d];
+        var bRect = block.getBoundingClientRect();
+        var bMidY = bRect.top + bRect.height / 2;
+
+        if (clientY < bMidY) {
+          insertBeforeDay = block;
+          break;
+        }
+        dayLogicalIndex += 1;
+      }
+
+      dragState.targetIndex = dayLogicalIndex;
+      if (insertBeforeDay) {
+        daysContainerEl.insertBefore(dragState.indicatorEl, insertBeforeDay);
+      } else {
+        daysContainerEl.appendChild(dragState.indicatorEl);
+      }
+      return;
+    }
+
     var zones;
     var cardSelector;
 
@@ -1198,7 +1409,7 @@
       zones = document.querySelectorAll('[data-drop-mode="shopping"]');
       cardSelector = ".shopping-item";
     } else {
-      zones = document.querySelectorAll('[data-drop-mode="packing"]');
+      zones = document.querySelectorAll("[data-packing-group]");
       cardSelector = ".packing-item";
     }
 
@@ -1229,9 +1440,13 @@
       return;
     }
 
-    dragState.targetContainerId = dragState.mode === "itinerary"
-      ? matchedZone.getAttribute("data-drop-container")
-      : dragState.mode;
+    if (dragState.mode === "itinerary") {
+      dragState.targetContainerId = matchedZone.getAttribute("data-drop-container");
+    } else if (dragState.mode === "packing") {
+      dragState.targetContainerId = matchedZone.getAttribute("data-packing-group");
+    } else {
+      dragState.targetContainerId = dragState.mode;
+    }
 
     var cards = Array.prototype.slice.call(
       matchedZone.querySelectorAll(cardSelector)
@@ -1324,7 +1539,13 @@
     if (!wasActive || !targetContainerId || !state.activeTripId) return;
 
     var result;
-    if (mode === "itinerary") {
+    if (mode === "day") {
+      result = window.NextTravelStorage.reorderDay(
+        state.activeTripId,
+        itemId,
+        targetIndex
+      );
+    } else if (mode === "itinerary") {
       result = window.NextTravelStorage.moveItineraryItem(state.activeTripId, {
         itemId: itemId,
         fromContainerId: fromContainerId,
@@ -1338,11 +1559,12 @@
         targetIndex
       );
     } else {
-      result = window.NextTravelStorage.reorderPackingItem(
-        state.activeTripId,
-        itemId,
-        targetIndex
-      );
+      result = window.NextTravelStorage.movePackingItem(state.activeTripId, {
+        itemId: itemId,
+        fromGroupId: fromContainerId,
+        toGroupId: targetContainerId,
+        toIndex: targetIndex
+      });
     }
 
     if (!result.ok) {
@@ -2109,7 +2331,7 @@
   }
 
   /* =========================================================
-     第二層「準備物品」表單
+     第二層「準備物品」物品與行李分類表單
      ========================================================= */
   function showPackingFormError(message) {
     if (!message) {
@@ -2121,13 +2343,39 @@
     packingFormError.hidden = false;
   }
 
-  function openAddPackingModal() {
+  function populatePackingGroupOptions(trip, selectedGroupId) {
+    packingGroupSelect.innerHTML = "";
+    var groups = Array.isArray(trip.packingGroups) ? trip.packingGroups : [];
+
+    groups.forEach(function (group) {
+      var opt = document.createElement("option");
+      opt.value = group.id;
+      opt.textContent = group.name;
+      packingGroupSelect.appendChild(opt);
+    });
+
+    if (selectedGroupId && groups.some(function (g) { return g.id === selectedGroupId; })) {
+      packingGroupSelect.value = selectedGroupId;
+    } else if (groups.length > 0) {
+      packingGroupSelect.value = groups[0].id;
+    }
+  }
+
+  function openAddPackingModal(defaultGroupId) {
     var trip = getActiveTrip();
     if (!trip) return;
+
+    var groups = Array.isArray(trip.packingGroups) ? trip.packingGroups : [];
+    if (groups.length === 0) {
+      showDetailNotice("請先新增一個行李分類（例如：小包包），再放入準備物品。");
+      openAddPackingGroupModal();
+      return;
+    }
 
     state.editingPackingId = null;
     packingModalTitle.textContent = "新增準備物品";
     savePackingBtn.textContent = "儲存物品";
+    populatePackingGroupOptions(trip, defaultGroupId || groups[0].id);
     packingNameInput.value = "";
     showPackingFormError("");
 
@@ -2135,10 +2383,14 @@
     setTimeout(function () { packingNameInput.focus(); }, 30);
   }
 
-  function openEditPackingModal(item) {
+  function openEditPackingModal(item, groupId) {
+    var trip = getActiveTrip();
+    if (!trip) return;
+
     state.editingPackingId = item.id;
     packingModalTitle.textContent = "編輯準備物品";
     savePackingBtn.textContent = "儲存變更";
+    populatePackingGroupOptions(trip, groupId);
     packingNameInput.value = item.name || "";
     showPackingFormError("");
 
@@ -2159,7 +2411,14 @@
     var trip = getActiveTrip();
     if (!trip) return;
 
+    var targetGroupId = packingGroupSelect.value;
     var name = packingNameInput.value.trim();
+
+    if (!targetGroupId) {
+      showPackingFormError("請選擇要放在哪個行李分類。");
+      packingGroupSelect.focus();
+      return;
+    }
     if (!name) {
       showPackingFormError("請填寫物品名稱。");
       packingNameInput.focus();
@@ -2167,8 +2426,8 @@
     }
 
     var result = state.editingPackingId
-      ? window.NextTravelStorage.updatePackingItem(trip.id, state.editingPackingId, { name: name })
-      : window.NextTravelStorage.addPackingItem(trip.id, { name: name });
+      ? window.NextTravelStorage.updatePackingItem(trip.id, state.editingPackingId, targetGroupId, { name: name })
+      : window.NextTravelStorage.addPackingItem(trip.id, targetGroupId, { name: name });
 
     if (!result.ok) {
       showPackingFormError(result.error || "儲存失敗，請再試一次。");
@@ -2189,6 +2448,100 @@
       confirmLabel: "確定刪除",
       onConfirm: function () {
         var result = window.NextTravelStorage.deletePackingItem(state.activeTripId, item.id);
+        if (!result.ok) {
+          showDetailNotice(result.error || "刪除失敗。");
+          return;
+        }
+        state.trips = result.trips;
+        renderTripDetail();
+      }
+    });
+  }
+
+  function showPackingGroupFormError(message) {
+    if (!message) {
+      packingGroupFormError.hidden = true;
+      packingGroupFormError.textContent = "";
+      return;
+    }
+    packingGroupFormError.textContent = message;
+    packingGroupFormError.hidden = false;
+  }
+
+  function openAddPackingGroupModal() {
+    var trip = getActiveTrip();
+    if (!trip) return;
+
+    state.editingPackingGroupId = null;
+    packingGroupModalTitle.textContent = "新增行李分類";
+    savePackingGroupBtn.textContent = "儲存分類";
+    packingGroupNameInput.value = "";
+    showPackingGroupFormError("");
+
+    packingGroupModalBackdrop.hidden = false;
+    setTimeout(function () { packingGroupNameInput.focus(); }, 30);
+  }
+
+  function openEditPackingGroupModal(group) {
+    state.editingPackingGroupId = group.id;
+    packingGroupModalTitle.textContent = "編輯行李分類";
+    savePackingGroupBtn.textContent = "儲存變更";
+    packingGroupNameInput.value = group.name || "";
+    showPackingGroupFormError("");
+
+    packingGroupModalBackdrop.hidden = false;
+    setTimeout(function () { packingGroupNameInput.focus(); }, 30);
+  }
+
+  function closePackingGroupModal() {
+    packingGroupModalBackdrop.hidden = true;
+    state.editingPackingGroupId = null;
+    showPackingGroupFormError("");
+  }
+
+  function handlePackingGroupFormSubmit(event) {
+    event.preventDefault();
+    showPackingGroupFormError("");
+
+    var trip = getActiveTrip();
+    if (!trip) return;
+
+    var name = packingGroupNameInput.value.trim();
+    if (!name) {
+      showPackingGroupFormError("請填寫行李分類名稱。");
+      packingGroupNameInput.focus();
+      return;
+    }
+
+    var result = state.editingPackingGroupId
+      ? window.NextTravelStorage.updatePackingGroup(trip.id, state.editingPackingGroupId, { name: name })
+      : window.NextTravelStorage.addPackingGroup(trip.id, { name: name });
+
+    if (!result.ok) {
+      showPackingGroupFormError(result.error || "儲存失敗，請再試一次。");
+      return;
+    }
+
+    state.trips = result.trips;
+    showDetailNotice("");
+    closePackingGroupModal();
+    renderTripDetail();
+  }
+
+  function requestDeletePackingGroup(group) {
+    if (!state.activeTripId) return;
+    var itemCount = Array.isArray(group.items) ? group.items.length : 0;
+    var descText = itemCount > 0
+      ? "「" + group.name + "」裡面還有 " + itemCount + " 項物品，刪除分類後這些物品也會一併移除。"
+      : "確定要刪除「" + group.name + "」這個行李分類嗎？";
+
+    openConfirmModal({
+      badge: itemCount > 0 ? "連同物品移除提醒" : "確認刪除分類",
+      title: "確定要刪除「" + group.name + "」嗎？",
+      desc: descText,
+      confirmLabel: "確定刪除",
+      onConfirm: function () {
+        var result = window.NextTravelStorage.deletePackingGroup(state.activeTripId, group.id);
         if (!result.ok) {
           showDetailNotice(result.error || "刪除失敗。");
           return;
@@ -3280,6 +3633,7 @@
     });
 
     addDayBtn.addEventListener("click", handleAddDay);
+    addPackingGroupBtn.addEventListener("click", openAddPackingGroupModal);
 
     // 單筆行程表單事件
     itemTimeInput.addEventListener("input", syncClearTimeBtn);
@@ -3330,13 +3684,20 @@
       if (event.target === photoViewerBackdrop) closePhotoViewer();
     });
 
-    // 準備物品表單事件
+    // 準備物品與行李分類表單事件
     closePackingModalBtn.addEventListener("click", closePackingModal);
     cancelPackingBtn.addEventListener("click", closePackingModal);
     packingModalBackdrop.addEventListener("click", function (event) {
       if (event.target === packingModalBackdrop) closePackingModal();
     });
     packingForm.addEventListener("submit", handlePackingFormSubmit);
+
+    closePackingGroupModalBtn.addEventListener("click", closePackingGroupModal);
+    cancelPackingGroupBtn.addEventListener("click", closePackingGroupModal);
+    packingGroupModalBackdrop.addEventListener("click", function (event) {
+      if (event.target === packingGroupModalBackdrop) closePackingGroupModal();
+    });
+    packingGroupForm.addEventListener("submit", handlePackingGroupFormSubmit);
 
     // 共用確認視窗事件
     cancelConfirmBtn.addEventListener("click", closeConfirmModal);
@@ -3369,6 +3730,8 @@
         closeMoveModal();
       } else if (!shoppingModalBackdrop.hidden) {
         closeShoppingModal();
+      } else if (!packingGroupModalBackdrop.hidden) {
+        closePackingGroupModal();
       } else if (!packingModalBackdrop.hidden) {
         closePackingModal();
       } else if (!itemModalBackdrop.hidden) {
